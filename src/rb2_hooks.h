@@ -33,6 +33,8 @@ REXCVAR_DEFINE_BOOL(rb2_yield_stats, false, "RB2",
 
 REXCVAR_DEFINE_BOOL(rb2_trace_loads, false, "RB2",
                     "Log the middleware's asynchronous file loads (path, destination, status)");
+REXCVAR_DEFINE_BOOL(rb2_tag_team_enhanced, false, "RB2",
+                    "Offline Tag Team & Team Battle QoL enhancements");
 
 extern "C" REX_FUNC(__imp__sub_8249B680);
 extern "C" REX_FUNC(__imp__sub_823F08D0);

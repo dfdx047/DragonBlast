@@ -465,12 +465,13 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                     busy = null
                     Updater.install(context, apk)
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 withContext(Dispatchers.Main) {
-                    busy = null
                     updateStatus = e.message ?: e.javaClass.simpleName
                     message = UiMessage(R.string.msg_update_failed)
                 }
+            } finally {
+                withContext(Dispatchers.Main) { busy = null }
             }
         }
     }
@@ -517,6 +518,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: DriverException) {
                 withContext(Dispatchers.Main) { message = driverError(e) }
+            } catch (e: Throwable) {
+                withContext(Dispatchers.Main) {
+                    message = UiMessage(R.string.drv_err_network)
+                }
             } finally {
                 withContext(Dispatchers.Main) {
                     busy = null

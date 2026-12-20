@@ -339,21 +339,24 @@ object Http {
 
     fun download(url: String, dest: File, onProgress: (Long, Long) -> Unit) {
         val c = open(url)
-        val total = c.contentLengthLong
-        dest.parentFile?.mkdirs()
-        c.inputStream.use { input ->
-            dest.outputStream().use { out ->
-                val buf = ByteArray(1 shl 16)
-                var done = 0L
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    done += n
-                    onProgress(done, total)
+        try {
+            val total = c.contentLengthLong
+            dest.parentFile?.mkdirs()
+            c.inputStream.use { input ->
+                dest.outputStream().use { out ->
+                    val buf = ByteArray(1 shl 16)
+                    var done = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        done += n
+                        onProgress(done, total)
+                    }
                 }
             }
+        } finally {
+            c.disconnect()
         }
-        c.disconnect()
     }
 }

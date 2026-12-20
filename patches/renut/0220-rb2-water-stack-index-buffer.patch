@@ -1,0 +1,121 @@
+Dragon Blast (Issue #3): RB2's DrawIndexed helper (sub_823E8A90, ocean/water mesh) builds a
+D3DIndexBuffer header on the guest stack (r1+80), calls SetIndices + DrawIndexedVertices +
+SetIndices(NULL), and immediately unwinds the stack frame before Renut's render thread runs
+PrepareGeometry(). Dereferencing device->IndexBuffer on the render thread read stale/zeroed
+stack bytes, collapsing all water triangles to vertex 0.
+
+Snapshot ib->resource.Common and ib->Address synchronously in D3DDevice_DrawIndexedVertices_hook
+(and copy the index payload into up_indices when the index header or payload lives on the guest
+stack), so water renders accurately on all Vulkan GPUs in Renut with zero overhead.
+
+--- a/app/src/renut_engine/gpu/render/draw.h
++++ b/app/src/renut_engine/gpu/render/draw.h
+@@ -61,6 +61,13 @@
+   // when the draw was made (queued.cpp, PatchedFetchDeclarationLocked); nullptr: read at draw time.
+   const u32 *fetch_words = nullptr;
+   u32 fetch_word_count = 0;
++
++  // Dragon Blast (Issue #3): RB2's DrawIndexed helper (sub_823E8A90, water mesh) allocates its D3DIndexBuffer
++  // header on the guest stack and unbinds/destroys it immediately after DrawIndexedVertices returns, before the
++  // render thread executes. Snapshot the index buffer's Common and Address synchronously on the game thread.
++  u32 ib_common = 0;
++  u32 ib_address = 0;
++  bool has_ib_snapshot = false;
+ };
+ 
+ // Reads the guest vertex buffers (and vertex fetch buffers) the draws recorded
+--- a/app/src/renut_engine/gpu/d3d/hooks/draw.cpp
++++ b/app/src/renut_engine/gpu/d3d/hooks/draw.cpp
+@@ -117,6 +117,37 @@
+     QueueDraw(device, call, 0, 0);
+ }
+ 
++// Dragon Blast (Issue #3): snapshot the bound D3DIndexBuffer's Common and Address on the game thread before
++// returning, since RB2's indexed draw helper (sub_823E8A90, ocean/water) builds its D3DIndexBuffer on the
++// guest stack (r1+80) and unwinds it before the render thread reads it.
++static u32 SnapshotIndexBuffer(u32 device, DrawCall &call) {
++  const auto *dev_bytes = GuestPtr<const u8>(device);
++  if (!dev_bytes)
++    return 0;
++  const u32 ib_va = u32(*reinterpret_cast<const be_u32 *>(dev_bytes + d3d::kDeviceOffsetIndexBuffer));
++  const auto *ib = ib_va ? GuestPtr<const d3d::IndexBuffer>(ib_va) : nullptr;
++  if (!ib)
++    return 0;
++  call.ib_common = u32(ib->resource.Common);
++  call.ib_address = u32(ib->Address);
++  call.has_ib_snapshot = true;
++  const bool stack_ib = (ib_va >= 0x70000000u && ib_va < 0x80000000u) ||
++                        (call.ib_address >= 0x70000000u && call.ib_address < 0x80000000u);
++  if (stack_ib && call.count > 0 && call.count <= 65536u && !call.tessellation) {
++    const bool is32 = (call.ib_common & d3d::kIndexBufferCommon32Bit) != 0;
++    const u32 elem = is32 ? 4u : 2u;
++    const u8 *base = call.ib_address < 0x20000000u ? GuestPhysicalPtr<const u8>(call.ib_address)
++                                                   : GuestPtr<const u8>(call.ib_address);
++    if (base) {
++      call.up_indices = base + size_t(call.start_index) * elem;
++      call.up_indices_32 = is32;
++      call.start_index = 0;
++      return call.count * elem;
++    }
++  }
++  return 0;
++}
++
+ // void D3DDevice_DrawIndexedVertices(D3DDevice*, D3DPRIMITIVETYPE, INT BaseVertexIndex,
+ //                                    UINT StartIndex, UINT IndexCount) [0x826567C8]
+ void D3DDevice_DrawIndexedVertices_hook(u32 device, u32 primitive, u32 base_vertex,
+@@ -129,10 +160,11 @@
+   call.base_vertex = i32(base_vertex);
+   call.start_index = start_index;
+   call.count = index_count;
++  const u32 up_index_bytes = SnapshotIndexBuffer(device, call);
+   if (IsRecordingCommandBuffer(device))
+-    RecordDraw(device, call, 0, 0);
++    RecordDraw(device, call, 0, up_index_bytes);
+   else
+-    QueueDraw(device, call, 0, 0);
++    QueueDraw(device, call, 0, up_index_bytes);
+ }
+ 
+ // void D3DDevice_DrawIndexedTessellatedVertices(D3DDevice*, D3DTESSPRIMITIVETYPE,
+@@ -152,6 +184,7 @@
+   call.base_vertex = i32(base_vertex);
+   call.start_index = start_index;
+   call.count = index_count;
++  SnapshotIndexBuffer(device, call);
+   if (IsRecordingCommandBuffer(device))
+     RecordDraw(device, call, 0, 0);
+   else
+--- a/app/src/renut_engine/gpu/render/draw.cpp
++++ b/app/src/renut_engine/gpu/render/draw.cpp
+@@ -2519,16 +2519,24 @@
+     u32 endian = 0;
+     if (call.up_indices) {
+       is32 = call.up_indices_32;
+-      endian = is32 ? 2 : 1;
++      endian = call.has_ib_snapshot ? d3d::IndexBufferEndian(call.ib_common) : (is32 ? 2 : 1);
+       src = call.up_indices + size_t(call.start_index) * (is32 ? 4 : 2);
+     } else {
+-      const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+-      if (!ib)
+-        return false;
+-      const u32 common = ib->resource.Common;
++      u32 common = 0;
++      u32 address = 0;
++      if (call.has_ib_snapshot) {
++        common = call.ib_common;
++        address = call.ib_address;
++      } else {
++        const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
++        if (!ib)
++          return false;
++        common = ib->resource.Common;
++        address = ib->Address;
++      }
+       is32 = (common & d3d::kIndexBufferCommon32Bit) != 0;
+       endian = d3d::IndexBufferEndian(common);
+-      const u8 *base = AddressPtr(ib->Address);
++      const u8 *base = AddressPtr(address);
+       if (!base)
+         return false;
+       src = base + size_t(call.start_index) * (is32 ? 4 : 2);

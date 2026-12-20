@@ -500,6 +500,18 @@ public final class LaunchConfig {
         // channel; folding to stereo ourselves keeps them on phone speakers.
         defaults.add("--audio_force_stereo=" + opts.getBoolean("audio_stereo", true));
         defaults.add("--user_language=" + gameLanguageId(context));
+        final com.dfdx047.dragonblast.data.GameTitle activeGame =
+                com.dfdx047.dragonblast.data.GameTitle.active(context);
+        boolean modsEnabled = opts.getBoolean("mods_enabled", true);
+        com.dfdx047.dragonblast.data.ModStore.INSTANCE.syncManifest(activeGame, modsEnabled);
+        defaults.add("--db_mods_enabled=" + modsEnabled);
+        File modsManifest = new File(new File(root, activeGame.getModsDirName()), "active_mods.txt");
+        if (modsEnabled && modsManifest.isFile()) {
+            defaults.add("--db_mods_manifest=" + modsManifest.getAbsolutePath());
+        }
+        if (activeGame == com.dfdx047.dragonblast.data.GameTitle.RB2) {
+            defaults.add("--rb2_tag_team_enhanced=" + opts.getBoolean("tag_team_enhanced", false));
+        }
         if (opts.getBoolean("verbose_log", false)) {
             defaults.add("--log_level=debug");
         }

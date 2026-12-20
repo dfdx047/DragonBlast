@@ -400,7 +400,7 @@ bool SwordManRenutDeviceSupported(std::string* why) {
     if (!f.features.vertexPipelineStoresAndAtomics)
       REXLOG_WARN("Renut: no vertexPipelineStoresAndAtomics (memexport in vertex shaders not guaranteed)");
     need(d32s8.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT, "D32S8");
-    if (p.properties.vendorID != 0x5143) need(p.properties.limits.maxBoundDescriptorSets >= 5, "5-descriptor-sets");
+    if (p.properties.vendorID != 0x5143) need(p.properties.limits.maxBoundDescriptorSets >= 4, "4-descriptor-sets");
     // Every vertex input RB2's shaders read sits below location 16 (renut/0209); the layouts stop at the limit.
     need(p.properties.limits.maxVertexInputAttributes >= 16, "16-vertex-attributes");
     renut::gpu::SetMaxVertexInputLocations(p.properties.limits.maxVertexInputAttributes);

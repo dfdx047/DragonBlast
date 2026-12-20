@@ -116,6 +116,7 @@ set_target_properties(rb2_recomp_objs PROPERTIES JOB_POOL_COMPILE recomp)
 add_library(main SHARED
     src/android_main.cpp
     src/rb2_android_app.cpp
+    src/mod_overlay.cpp
     src/thread_affinity.cpp
     src/display_vsync.cpp
     src/live_settings.cpp
@@ -126,7 +127,7 @@ add_library(main SHARED
     "${THPS_SDK}/src/ui/rex_app.cpp"
     $<TARGET_OBJECTS:rb2_recomp_objs>)
 target_include_directories(main PRIVATE
-    
+    "${CMAKE_CURRENT_SOURCE_DIR}/src" # mod_overlay.h and Android-side headers
     "${THPS_REPO}/src"                # rb2_app.h and the title's hook headers
     "${THPS_GEN_DIR}"                 # rb2_init.h
     "${THPS_SDK}/include"
