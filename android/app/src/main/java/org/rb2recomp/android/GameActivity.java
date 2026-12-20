@@ -41,7 +41,7 @@ public class GameActivity extends SDLActivity {
             finish();
             return;
         }
-        android.content.SharedPreferences opts = getSharedPreferences("options", MODE_PRIVATE);
+        android.content.SharedPreferences opts = LaunchConfig.gamePrefs(this);
         // SDL reads its hints from the environment too: keep running in the background when the
         // player turned "pause in background" off (set before SDL loads).
         if (!opts.getBoolean("pause_background", true)) {
@@ -286,7 +286,9 @@ public class GameActivity extends SDLActivity {
         public void exportLogs() {
             try {
                 startActivity(com.dfdx047.dragonblast.data.Diagnostics.INSTANCE.exportLogs(GameActivity.this,
-                        new com.dfdx047.dragonblast.data.SettingsStore(GameActivity.this).load()));
+                        new com.dfdx047.dragonblast.data.SettingsStore(
+                                GameActivity.this,
+                                com.dfdx047.dragonblast.data.GameTitle.active(GameActivity.this)).load()));
             } catch (Throwable t) {
                 android.util.Log.w("rb2", "log export failed", t);
             }
@@ -295,7 +297,7 @@ public class GameActivity extends SDLActivity {
         @Override
         public java.util.List<String> sessionInfo() {
             java.util.List<String> lines = new java.util.ArrayList<>();
-            android.content.SharedPreferences opts = getSharedPreferences("options", MODE_PRIVATE);
+            android.content.SharedPreferences opts = LaunchConfig.gamePrefs(GameActivity.this);
             lines.add(getString(com.dfdx047.dragonblast.R.string.menu_info_renderer,
                     LaunchConfig.renut(GameActivity.this) ? "Renut" : "Xenia"));
             lines.add(getString(com.dfdx047.dragonblast.R.string.menu_info_gpu, LaunchConfig.gpuName(GameActivity.this)));

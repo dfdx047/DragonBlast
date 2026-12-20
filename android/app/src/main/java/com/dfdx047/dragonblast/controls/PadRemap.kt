@@ -115,7 +115,7 @@ object PadRemap {
     /** Button label: Tenkaichi 3 uses the PlayStation symbols it was made with, Raging Blast 2 the Xbox ones. */
     fun glyph(key: PadKey, profile: String) = GameActions.classicLabel(key.padInput, playstation = profile == "bt3")
 
-    private fun file(context: Context) = File(context.filesDir, "controls/pad_remap.json")
+    private fun file(context: Context) = File(context.filesDir, "${com.dfdx047.dragonblast.data.GameTitle.activeControlsDirName(context)}/pad_remap.json")
 
     fun load(context: Context, profile: String): IntArray = runCatching {
         val a = JSONObject(file(context).readText()).getJSONArray(profile)

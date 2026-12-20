@@ -77,7 +77,8 @@ class ControlsEditorActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         AppPaths.init(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        val settings = SettingsStore(this).load()
+        com.dfdx047.dragonblast.controls.ControlLayoutStore.currentGame = com.dfdx047.dragonblast.data.GameTitle.active(this)
+        val settings = SettingsStore(this, com.dfdx047.dragonblast.data.GameTitle.active(this)).load()
         val kind = if (intent.getBooleanExtra(EXTRA_MENU, false)) LayoutKind.MENU else LayoutKind.GAMEPLAY
         setContent {
             DragonBlastTheme {

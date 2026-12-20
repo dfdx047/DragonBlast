@@ -78,6 +78,7 @@ import com.dfdx047.dragonblast.data.SettingsStore
 import com.dfdx047.dragonblast.data.TouchMode
 import com.dfdx047.dragonblast.data.TouchPreset
 import com.dfdx047.dragonblast.data.Upscaler
+import com.dfdx047.dragonblast.data.ZeroFgMode
 import com.dfdx047.dragonblast.ui.theme.DbColors
 import com.dfdx047.dragonblast.ui.theme.DragonBlastTheme
 import com.dfdx047.dragonblast.ui.theme.LogoStyle
@@ -295,7 +296,7 @@ class MenuModel(
     private val touch: TouchOverlay?,
     private val closeMenu: () -> Unit,
 ) {
-    private val store = SettingsStore(activity)
+    private val store = SettingsStore(activity, com.dfdx047.dragonblast.data.GameTitle.active(activity))
     var settings by mutableStateOf(store.load())
         private set
 
@@ -479,6 +480,10 @@ class MenuModel(
                 s(R.string.ctl_haptics), s(R.string.ctl_haptics_short),
                 listOf(s(R.string.off), s(R.string.ctl_haptics_light), s(R.string.ctl_haptics_strong)), st.haptics.ordinal,
             ) { i -> touchChanged { it.copy(haptics = Haptics.entries[i]) } },
+            MToggle(s(R.string.ctl_game_rumble), s(R.string.ctl_game_rumble_short), st.gameRumble) { v ->
+                update { it.copy(gameRumble = v) }
+                org.libsdl.app.DragonBlastHaptics.setEnabled(v)
+            },
             MAction(s(R.string.ctl_edit), s(R.string.menu_edit_help), s(R.string.menu_open)) {
                 host.openControlsEditor(touch?.isFightLayout == false)
             },
@@ -551,7 +556,7 @@ class GameMenu(private val activity: Activity, parent: ViewGroup, host: GameMenu
         }
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
         view.setContent {
-            DragonBlastTheme {
+            DragonBlastTheme(game = com.dfdx047.dragonblast.data.GameTitle.active(activity)) {
                 MenuOverlay(visible, model, controller)
             }
         }

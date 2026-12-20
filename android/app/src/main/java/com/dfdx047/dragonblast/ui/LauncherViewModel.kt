@@ -14,18 +14,23 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dfdx047.dragonblast.DragonBlastApp
 import com.dfdx047.dragonblast.R
-import com.dfdx047.dragonblast.data.GameLib
-import com.dfdx047.dragonblast.data.Updater
-import com.dfdx047.dragonblast.data.GameLibException
 import com.dfdx047.dragonblast.data.AppPaths
 import com.dfdx047.dragonblast.data.Diagnostics
 import com.dfdx047.dragonblast.data.Engine
+import com.dfdx047.dragonblast.data.GameLib
+import com.dfdx047.dragonblast.data.GameLibException
+import com.dfdx047.dragonblast.data.GameTitle
 import com.dfdx047.dragonblast.data.GpuInfo
 import com.dfdx047.dragonblast.data.InstallState
+import com.dfdx047.dragonblast.data.InstalledMod
 import com.dfdx047.dragonblast.data.IsoFailure
+import com.dfdx047.dragonblast.data.IsoInspection
 import com.dfdx047.dragonblast.data.IsoInstaller
+import com.dfdx047.dragonblast.data.ModImportException
+import com.dfdx047.dragonblast.data.ModStore
 import com.dfdx047.dragonblast.data.Settings
 import com.dfdx047.dragonblast.data.SettingsStore
+import com.dfdx047.dragonblast.data.Updater
 import com.dfdx047.dragonblast.drivers.DriverCatalog
 import com.dfdx047.dragonblast.drivers.DriverException
 import com.dfdx047.dragonblast.drivers.DriverSource
@@ -48,12 +53,25 @@ sealed interface SourceState {
 }
 
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
-    private val store = SettingsStore(app)
+    var selectedGame by mutableStateOf(GameTitle.active(app))
+        private set
+    var showSelector by mutableStateOf(true)
+        private set
+
+    private var store = SettingsStore(app, selectedGame)
 
     var settings by mutableStateOf(store.load())
         private set
-    var install by mutableStateOf<InstallState?>(null)
+    var rb1Install by mutableStateOf<InstallState?>(null)
         private set
+    var rb2Install by mutableStateOf<InstallState?>(null)
+        private set
+    val install: InstallState?
+        get() = if (selectedGame == GameTitle.RB1) rb1Install else rb2Install
+
+    var installedMods by mutableStateOf<List<InstalledMod>>(emptyList())
+        private set
+
     var gpu by mutableStateOf<GpuInfo?>(null)
         private set
     var busy by mutableStateOf<Busy?>(null)
@@ -62,13 +80,14 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Long error of the last import, shown in the game files card. */
     var importError by mutableStateOf<String?>(null)
         private set
+    /** Non-blocking ISO warning dialog (wrong game, RB2 Rev 0, modded/alternate dump). */
+    var pendingIsoWarning by mutableStateOf<IsoInspection?>(null)
+        private set
+
     var showNoEngine by mutableStateOf(false)
-    /** A newer release found by the updater (dialog on screen while set). */
     var update by mutableStateOf<Updater.Release?>(null)
-    /** Last check's result for the About card: null (none yet), "" up to date, or an error. */
     var updateStatus by mutableStateOf<String?>(null)
     var checkingUpdate by mutableStateOf(false)
-    /** Bumps when the game gets installed, so Home can play the "ready" transition once. */
     var installedPulse by mutableStateOf(0)
         private set
 
@@ -82,9 +101,14 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     var downloading by mutableStateOf<String?>(null)
         private set
 
-    val engineAvailable: Boolean = Engine.available(app)
+    val engineAvailable: Boolean
+        get() = Engine.available(getApplication())
+
+    fun engineAvailableFor(title: GameTitle): Boolean =
+        engineAvailable && GameLib.inApk(getApplication(), title)
 
     init {
+        com.dfdx047.dragonblast.controls.ControlLayoutStore.currentGame = selectedGame
         refresh()
         viewModelScope.launch(Dispatchers.IO) { runCatching { Updater.cleanup(app) } }
         if (settings.autoUpdates && Updater.autoCheckDue(app)) checkUpdate(manual = false)
@@ -94,17 +118,39 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun selectGame(title: GameTitle) {
+        val ctx = getApplication<Application>()
+        selectedGame = title
+        GameTitle.setActive(ctx, title)
+        com.dfdx047.dragonblast.controls.ControlLayoutStore.currentGame = title
+        store = SettingsStore(ctx, title)
+        settings = store.load()
+        importError = null
+        showSelector = false
+        refresh()
+    }
+
+    fun returnToSelector() {
+        showSelector = true
+        refresh()
+    }
+
     fun refresh() {
+        val cur = selectedGame
         viewModelScope.launch(Dispatchers.IO) {
-            val st = InstallState.scan()
+            val st1 = InstallState.scan(GameTitle.RB1)
+            val st2 = InstallState.scan(GameTitle.RB2)
+            val mods = ModStore.list(cur)
             val list = DriverStore.installed()
             val ctx = getApplication<Application>()
             withContext(Dispatchers.Main) {
-                install = st
-                // A play request that came while the files were still being checked (game menu "restart").
+                rb1Install = st1
+                rb2Install = st2
+                installedMods = mods
+                val curSt = if (selectedGame == GameTitle.RB1) st1 else st2
                 pendingPlay?.let { ctx2 ->
                     pendingPlay = null
-                    if (st.playable) play(ctx2)
+                    if (curSt.playable) play(ctx2)
                 }
                 installedDrivers = list
                 driverChoice = DriverStore.choice(ctx)
@@ -127,9 +173,47 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         message = UiMessage(R.string.msg_settings_reset)
     }
 
-    // ---- game files ----
+    // ---- game files & non-blocking ISO verifier ----
 
     fun importIso(uri: Uri) {
+        if (busy != null) return
+        importError = null
+        pendingIsoWarning = null
+        val ctx = getApplication<Application>()
+        val target = selectedGame
+        busy = Busy(R.string.busy_verify)
+        viewModelScope.launch(Dispatchers.IO) {
+            val insp = IsoInstaller.inspect(ctx, uri, target)
+            withContext(Dispatchers.Main) {
+                busy = null
+                when (insp.verdict) {
+                    IsoInspection.Verdict.VERIFIED -> runExtract(uri, target, allowUnverified = false)
+                    IsoInspection.Verdict.WRONG_GAME,
+                    IsoInspection.Verdict.RB2_REV0,
+                    IsoInspection.Verdict.UNVERIFIED_VARIANT -> {
+                        // Non-blocking: warn immediately and offer "Continue anyway".
+                        pendingIsoWarning = insp
+                    }
+                    IsoInspection.Verdict.INVALID -> {
+                        importError = inspectionError(ctx, insp)
+                        message = UiMessage(R.string.msg_import_failed)
+                    }
+                }
+            }
+        }
+    }
+
+    fun dismissIsoWarning() {
+        pendingIsoWarning = null
+    }
+
+    fun confirmIsoWarningContinueAnyway() {
+        val insp = pendingIsoWarning ?: return
+        pendingIsoWarning = null
+        runExtract(insp.uri, insp.targetTitle, allowUnverified = true)
+    }
+
+    private fun runExtract(uri: Uri, target: GameTitle, allowUnverified: Boolean) {
         if (busy != null) return
         importError = null
         val ctx = getApplication<Application>()
@@ -137,16 +221,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 var last = 0L
-                val (files, bytes) = IsoInstaller.install(ctx, uri) { done, total, file ->
+                val (files, bytes) = IsoInstaller.install(ctx, uri, target, allowUnverified) { done, total, file ->
                     val now = System.currentTimeMillis()
                     if (now - last > 120) {
                         last = now
                         busy = Busy(R.string.busy_import, file.substringAfterLast('/'), if (total > 0) done.toFloat() / total else null)
                     }
                 }
-                val st = InstallState.scan()
+                val st1 = InstallState.scan(GameTitle.RB1)
+                val st2 = InstallState.scan(GameTitle.RB2)
                 withContext(Dispatchers.Main) {
-                    install = st
+                    rb1Install = st1
+                    rb2Install = st2
                     busy = null
                     installedPulse++
                     message = UiMessage(R.string.msg_import_ok, listOf(files, String.format(java.util.Locale.ROOT, "%.2f", bytes / 1e9)))
@@ -167,6 +253,19 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun inspectionError(ctx: Context, insp: IsoInspection): String {
+        val code = insp.detail.substringBefore(':')
+        val arg = insp.detail.substringAfter(':', "")
+        return when (code) {
+            "OPEN" -> ctx.getString(R.string.iso_err_open)
+            "NOT_XBOX" -> ctx.getString(R.string.iso_err_not_xbox)
+            "INCOMPLETE" -> ctx.getString(R.string.iso_err_incomplete, arg)
+            "NO_XEX" -> ctx.getString(R.string.iso_err_no_xex)
+            "DAMAGED_TABLE" -> ctx.getString(R.string.iso_err_table)
+            else -> ctx.getString(R.string.iso_err_io, arg.ifEmpty { insp.detail })
+        }
+    }
+
     private fun isoError(ctx: Context, f: IsoFailure): String = when (f.reason) {
         IsoFailure.Reason.OPEN -> ctx.getString(R.string.iso_err_open)
         IsoFailure.Reason.NOT_XBOX -> ctx.getString(R.string.iso_err_not_xbox)
@@ -183,45 +282,114 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteGame() {
         if (busy != null) return
+        val target = selectedGame
         busy = Busy(R.string.busy_delete)
         viewModelScope.launch(Dispatchers.IO) {
-            AppPaths.game.deleteRecursively()
-            val st = InstallState.scan()
+            AppPaths.game(target).deleteRecursively()
+            val st1 = InstallState.scan(GameTitle.RB1)
+            val st2 = InstallState.scan(GameTitle.RB2)
             withContext(Dispatchers.Main) {
-                install = st
+                rb1Install = st1
+                rb2Install = st2
                 busy = null
                 message = UiMessage(R.string.msg_game_deleted)
             }
         }
     }
 
+    // ---- mods (offline, isolated per game) ----
+
+    fun setModsEnabled(enabled: Boolean) {
+        update { it.copy(modsEnabled = enabled) }
+        val target = selectedGame
+        viewModelScope.launch(Dispatchers.IO) { ModStore.syncManifest(target, enabled) }
+    }
+
+    fun importMod(uri: Uri) {
+        if (busy != null) return
+        val ctx = getApplication<Application>()
+        val target = selectedGame
+        val name = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        } ?: "mod.zip"
+        busy = Busy(R.string.busy_mod, name)
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val installed = ModStore.importMod(ctx, target, uri, name)
+                ModStore.syncManifest(target, settings.modsEnabled)
+                val list = ModStore.list(target)
+                withContext(Dispatchers.Main) {
+                    installedMods = list
+                    busy = null
+                    message = UiMessage(R.string.msg_mod_added, listOf(installed.name))
+                }
+            } catch (e: ModImportException) {
+                withContext(Dispatchers.Main) {
+                    busy = null
+                    message = when (e.code) {
+                        ModImportException.Code.SEALED -> UiMessage(R.string.mod_err_sealed)
+                        ModImportException.Code.EMPTY -> UiMessage(R.string.mod_err_empty)
+                        ModImportException.Code.UNSAFE -> UiMessage(R.string.mod_err_unsafe)
+                        else -> UiMessage(R.string.mod_err_io)
+                    }
+                }
+            }
+        }
+    }
+
+    fun toggleMod(mod: InstalledMod, enabled: Boolean) {
+        val target = selectedGame
+        viewModelScope.launch(Dispatchers.IO) {
+            ModStore.setEnabled(target, mod, enabled)
+            ModStore.syncManifest(target, settings.modsEnabled)
+            val list = ModStore.list(target)
+            withContext(Dispatchers.Main) { installedMods = list }
+        }
+    }
+
+    fun deleteMod(mod: InstalledMod) {
+        val target = selectedGame
+        viewModelScope.launch(Dispatchers.IO) {
+            ModStore.delete(mod)
+            ModStore.syncManifest(target, settings.modsEnabled)
+            val list = ModStore.list(target)
+            withContext(Dispatchers.Main) {
+                installedMods = list
+                message = UiMessage(R.string.msg_mod_deleted)
+            }
+        }
+    }
+
+    // ---- play ----
+
     private var pendingPlay: Context? = null
 
     fun play(context: Context) {
-        if (!engineAvailable) {
+        val target = selectedGame
+        val ctx = getApplication<Application>()
+        GameTitle.setActive(ctx, target)
+        if (!engineAvailable || !GameLib.inApk(ctx, target)) {
             showNoEngine = true
             return
         }
         val st = install
         if (st == null) {
-            // Still scanning the game files: play once the scan ends.
             pendingPlay = context
             return
         }
         if (!st.playable) return
-        val ctx = getApplication<Application>()
-        if (GameLib.ready(ctx)) {
+        viewModelScope.launch(Dispatchers.IO) { ModStore.syncManifest(target, settings.modsEnabled) }
+        if (GameLib.ready(ctx, target)) {
             startGame(context)
             return
         }
-        // First start, or an update brought another game build: decrypt it with the player's default.xex (GameLib).
         if (busy != null) return
         importError = null
         busy = Busy(R.string.busy_unpack)
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 var last = 0L
-                GameLib.install(ctx) { done, total ->
+                GameLib.install(ctx, target) { done, total ->
                     val now = System.currentTimeMillis()
                     if (now - last > 120) {
                         last = now
@@ -424,9 +592,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearShaderCache() {
+        val target = selectedGame
         viewModelScope.launch(Dispatchers.IO) {
-            val size = Diagnostics.dirSize(AppPaths.cache)
-            AppPaths.cache.deleteRecursively()
+            val dir = AppPaths.cache(target)
+            val size = Diagnostics.dirSize(dir)
+            dir.deleteRecursively()
             withContext(Dispatchers.Main) {
                 message = UiMessage(R.string.msg_cache_cleared, listOf(com.dfdx047.dragonblast.ui.components.formatBytes(size)))
             }

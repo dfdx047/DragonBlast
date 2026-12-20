@@ -22,6 +22,7 @@ import com.dfdx047.dragonblast.data.Renderer
 import com.dfdx047.dragonblast.data.AspectMode
 import com.dfdx047.dragonblast.data.SettingsStore
 import com.dfdx047.dragonblast.data.Upscaler
+import com.dfdx047.dragonblast.data.ZeroFgMode
 import com.dfdx047.dragonblast.ui.LauncherViewModel
 import com.dfdx047.dragonblast.ui.components.CardsPage
 import com.dfdx047.dragonblast.ui.components.Choice
@@ -131,8 +132,20 @@ fun GraphicsScreen(vm: LauncherViewModel, openDrivers: () -> Unit = {}) {
         }
 
         SectionCard(stringResource(R.string.gfx_frames), Icons.Outlined.Speed) {
-            // 120 FPS (frame generation) only on displays of 100 Hz or more (a 60 Hz phone like the Mi A3 has nothing
-            // to show the generated frames on).
+            // ZeroFG v1.3.0 optical-flow frame generation (Off / ReallyZero / Zero)
+            ChoiceRow(
+                title = stringResource(R.string.gfx_zerofg),
+                help = help(R.string.gfx_zerofg_short, R.string.gfx_zerofg_long),
+                options = listOf(
+                    Choice(ZeroFgMode.OFF, stringResource(R.string.off)),
+                    Choice(ZeroFgMode.REALLY_ZERO, "ReallyZero", stringResource(R.string.gfx_zerofg_fast_note)),
+                    Choice(ZeroFgMode.ZERO, "Zero", stringResource(R.string.gfx_zerofg_quality_note)),
+                ),
+                selected = s.zeroFgMode,
+                onSelect = { z -> vm.update { it.copy(zeroFgMode = z) } },
+            )
+            Divider()
+            // Legacy 120 FPS (frame generation) only on displays of 100 Hz or more
             val context = androidx.compose.ui.platform.LocalContext.current
             val high = androidx.compose.runtime.remember { org.rb2recomp.android.LaunchConfig.highRefreshDisplay(context) }
             if (high || s.fpsMode == FpsMode.SIXTY_FG) {

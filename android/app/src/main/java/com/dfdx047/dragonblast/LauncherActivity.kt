@@ -5,6 +5,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.dfdx047.dragonblast.data.GameTitle
 import com.dfdx047.dragonblast.ui.LauncherApp
 import com.dfdx047.dragonblast.ui.LauncherViewModel
 import com.dfdx047.dragonblast.ui.theme.DragonBlastTheme
@@ -15,13 +16,18 @@ class LauncherActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            intent.getStringExtra("game")?.let { vm.selectGame(GameTitle.fromId(it)) }
+            if (intent.getBooleanExtra("play", false)) {
+                vm.selectGame(GameTitle.active(this))
+                vm.play(this)
+            }
+        }
         setContent {
             DragonBlastTheme {
                 LauncherApp(vm)
             }
         }
-        // The in-game menu's "restart" comes back here with play=true.
-        if (savedInstanceState == null && intent.getBooleanExtra("play", false)) vm.play(this)
     }
 
     override fun onResume() {

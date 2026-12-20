@@ -64,7 +64,8 @@ class TouchOverlay(private val activity: Activity, private val parent: ViewGroup
 
     fun onCreate() {
         AppPaths.init(activity)
-        settings = SettingsStore(activity).load()
+        com.dfdx047.dragonblast.controls.ControlLayoutStore.currentGame = com.dfdx047.dragonblast.data.GameTitle.active(activity)
+        settings = SettingsStore(activity, com.dfdx047.dragonblast.data.GameTitle.active(activity)).load()
         val v = TouchControlsView(activity).apply {
             applySettings(settings)
             listener = object : TouchControlsView.Listener {
@@ -136,7 +137,8 @@ class TouchOverlay(private val activity: Activity, private val parent: ViewGroup
 
     /** Settings or saved layouts changed (in-game menu, editor): read them again. */
     fun reload() {
-        settings = SettingsStore(activity).load()
+        com.dfdx047.dragonblast.controls.ControlLayoutStore.currentGame = com.dfdx047.dragonblast.data.GameTitle.active(activity)
+        settings = SettingsStore(activity, com.dfdx047.dragonblast.data.GameTitle.active(activity)).load()
         view?.let {
             it.releaseAll()
             it.applySettings(settings)

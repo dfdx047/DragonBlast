@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
+import com.dfdx047.dragonblast.data.GameTitle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
@@ -53,7 +54,12 @@ import kotlin.random.Random
  * the draw phase, so the animation never recomposes. With system animations off it shows one still frame.
  */
 @Composable
-fun ClashStage(ready: Boolean, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
+fun ClashStage(
+    ready: Boolean,
+    modifier: Modifier = Modifier,
+    game: GameTitle = GameTitle.RB2,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
     val context = LocalContext.current
     val animate = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
@@ -75,7 +81,7 @@ fun ClashStage(ready: Boolean, modifier: Modifier = Modifier, content: @Composab
             Modifier
                 .fillMaxSize()
                 .drawWithCache {
-                    val scene = Scene(size)
+                    val scene = Scene(size, game)
                     onDrawBehind { scene.draw(this, time.value, intensity.value) }
                 },
         )
@@ -122,7 +128,20 @@ private class Shard(val shape: Path, val dx: Float, val dy: Float, val spin: Flo
 
 private class Mote(val x: Float, val y: Float, val speed: Float, val size: Float, val phase: Float)
 
-private class Scene(val size: Size) {
+private class Scene(val size: Size, val game: GameTitle = GameTitle.RB2) {
+    private val isRb1 = game == GameTitle.RB1
+    private val cSkyTop = if (isRb1) Color(0xFF040915) else SkyTop
+    private val cSkyMid = if (isRb1) Color(0xFF0B1933) else SkyMid
+    private val cSkyLow = if (isRb1) Color(0xFF15294A) else SkyLow
+    private val cHaze = if (isRb1) Color(0xFF284878) else Haze
+    private val cFarMesa = if (isRb1) Color(0xFF0E1B33) else FarMesa
+    private val cNearMesa = if (isRb1) Color(0xFF091224) else NearMesa
+    private val cGroundTop = if (isRb1) Color(0xFF10192A) else GroundTop
+    private val cGroundBottom = if (isRb1) Color(0xFF050912) else GroundBottom
+    private val cCool = if (isRb1) Color(0xFF4EA8FF) else Cool
+    private val cCoolCore = if (isRb1) Color(0xFFD6EEFF) else CoolCore
+    private val cWarm = if (isRb1) Color(0xFFF4C542) else Warm
+    private val cWarmCore = if (isRb1) Color(0xFFFFF5CC) else WarmCore
     val w = size.width
     val h = size.height
     val horizon = h * 0.62f
@@ -303,10 +322,10 @@ private class Scene(val size: Size) {
     }
 
     private fun DrawScope.sky(t: Float, k: Float, clashX: Float, clashY: Float) {
-        drawRect(Brush.verticalGradient(0f to SkyTop, 0.45f to SkyMid, 0.62f to SkyLow, 1f to SkyLow, endY = horizon))
+        drawRect(Brush.verticalGradient(0f to cSkyTop, 0.45f to cSkyMid, 0.62f to cSkyLow, 1f to cSkyLow, endY = horizon))
         // dust haze on the horizon
         drawRect(
-            Brush.verticalGradient(0f to Color.Transparent, 0.7f to Haze.copy(alpha = 0.35f), 1f to Color.Transparent, startY = horizon - h * 0.22f, endY = horizon + h * 0.06f),
+            Brush.verticalGradient(0f to Color.Transparent, 0.7f to cHaze.copy(alpha = 0.35f), 1f to Color.Transparent, startY = horizon - h * 0.22f, endY = horizon + h * 0.06f),
             topLeft = Offset(0f, horizon - h * 0.22f), size = Size(w, h * 0.28f),
         )
         // calm: a low ki glow breathing on the ground; ready: the light of the clash on the clouds
@@ -314,30 +333,30 @@ private class Scene(val size: Size) {
         val calmGlow = (1f - k) * (0.10f + 0.06f * breath)
         if (calmGlow > 0.005f) {
             drawCircle(
-                Brush.radialGradient(listOf(Warm.copy(alpha = calmGlow), Color.Transparent), Offset(cx, horizon + h * 0.04f), unit * 0.55f),
+                Brush.radialGradient(listOf(cWarm.copy(alpha = calmGlow), Color.Transparent), Offset(cx, horizon + h * 0.04f), unit * 0.55f),
                 unit * 0.55f, Offset(cx, horizon + h * 0.04f),
             )
         }
         if (k > 0.01f) {
             val r = unit * 0.95f
             drawCircle(
-                Brush.radialGradient(listOf(Color(0xFFBFA88A).copy(alpha = 0.16f * k), Color.Transparent), Offset(clashX, clashY), r),
+                Brush.radialGradient(listOf((if (isRb1) cCool else Color(0xFFBFA88A)).copy(alpha = 0.16f * k), Color.Transparent), Offset(clashX, clashY), r),
                 r, Offset(clashX, clashY),
             )
         }
         // aerial perspective: the far line lighter and hazier, the near one darker
-        drawPath(farRidge, Brush.verticalGradient(listOf(Color(0xFF1B2029), Color(0xFF262422)), startY = horizon - h * 0.22f, endY = horizon))
-        drawPath(midRidge, Brush.verticalGradient(listOf(FarMesa, Color(0xFF1C1B1B)), startY = horizon - h * 0.1f, endY = horizon))
-        for (b in buttes) drawPath(b, Brush.verticalGradient(listOf(Color(0xFF15181E), NearMesa), startY = horizon - h * 0.26f, endY = horizon))
+        drawPath(farRidge, Brush.verticalGradient(listOf(cFarMesa, cSkyLow), startY = horizon - h * 0.22f, endY = horizon))
+        drawPath(midRidge, Brush.verticalGradient(listOf(cFarMesa, cNearMesa), startY = horizon - h * 0.1f, endY = horizon))
+        for (b in buttes) drawPath(b, Brush.verticalGradient(listOf(cFarMesa, cNearMesa), startY = horizon - h * 0.26f, endY = horizon))
     }
 
     private fun DrawScope.ground(t: Float, k: Float, clashX: Float) {
-        drawRect(Brush.verticalGradient(listOf(GroundTop, GroundBottom), startY = horizon, endY = h), topLeft = Offset(0f, horizon), size = Size(w, h - horizon))
+        drawRect(Brush.verticalGradient(listOf(cGroundTop, cGroundBottom), startY = horizon, endY = h), topLeft = Offset(0f, horizon), size = Size(w, h - horizon))
         // the light pool under the clash
         if (k > 0.01f) {
             val gy = horizon + h * 0.06f
             drawOval(
-                Brush.radialGradient(listOf(Color(0xFFD8B48A).copy(alpha = 0.20f * k), Color.Transparent), Offset(clashX, gy), unit * 0.5f),
+                Brush.radialGradient(listOf((if (isRb1) cCool else Color(0xFFD8B48A)).copy(alpha = 0.20f * k), Color.Transparent), Offset(clashX, gy), unit * 0.5f),
                 topLeft = Offset(clashX - unit * 0.55f, gy - unit * 0.10f), size = Size(unit * 1.1f, unit * 0.2f),
             )
         }
@@ -345,7 +364,7 @@ private class Scene(val size: Size) {
         val glow = (1f - k) * (0.10f + 0.08f * sin(t * TAU / 5f)) + k * (0.28f + 0.12f * sin(t * 23f))
         for (c in cracks) {
             drawPath(c, Color(0xFF050607), style = Stroke(width = unit * 0.006f, cap = StrokeCap.Round))
-            drawPath(c, Warm.copy(alpha = glow.coerceIn(0f, 1f)), style = Stroke(width = unit * 0.0025f, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
+            drawPath(c, (if (isRb1) cCool else cWarm).copy(alpha = glow.coerceIn(0f, 1f)), style = Stroke(width = unit * 0.0025f, cap = StrokeCap.Round), blendMode = BlendMode.Plus)
         }
     }
 
@@ -378,7 +397,7 @@ private class Scene(val size: Size) {
             val shadowA = 0.35f * (1f - min(1f, rise / (r.lift + 1f)) * 0.7f)
             drawOval(Color.Black.copy(alpha = shadowA), Offset(x - r.radius * 1.1f, r.groundY + r.radius * 0.35f), Size(r.radius * 2.2f, r.radius * 0.5f))
             // light side: towards the clash, cool on the left half, warm on the right
-            val light = if (x < clashX) Cool else Warm
+            val light = if (x < clashX) cCool else cWarm
             val lightA = 0.12f + 0.35f * k
             if (!shattered) {
                 // light direction in the rock's own (rotated) frame: lit side towards the clash, or up in the calm
@@ -401,7 +420,7 @@ private class Scene(val size: Size) {
                 // faint aura under hovering rocks in the calm
                 if (k < 0.99f && rise > r.lift * 0.2f) {
                     drawCircle(
-                        Brush.radialGradient(listOf(Warm.copy(alpha = 0.10f * (1f - k)), Color.Transparent), Offset(x, y + r.radius), r.radius * 2.2f),
+                        Brush.radialGradient(listOf(cWarm.copy(alpha = 0.10f * (1f - k)), Color.Transparent), Offset(x, y + r.radius), r.radius * 2.2f),
                         r.radius * 2.2f, Offset(x, y + r.radius),
                     )
                 }
@@ -477,8 +496,8 @@ private class Scene(val size: Size) {
     }
 
     private fun DrawScope.beams(t: Float, k: Float, clashX: Float, clashY: Float) {
-        beam(true, t, k, clashX, clashY, Cool, CoolCore)
-        beam(false, t, k, clashX, clashY, Warm, WarmCore)
+        beam(true, t, k, clashX, clashY, cCool, cCoolCore)
+        beam(false, t, k, clashX, clashY, cWarm, cWarmCore)
     }
 
     private fun DrawScope.core(t: Float, k: Float, clashX: Float, clashY: Float) {
@@ -495,7 +514,7 @@ private class Scene(val size: Size) {
             val len = r * (0.8f + rr.nextFloat() * 1.3f)
             val mid = Offset(clashX + cos(a0) * len * 0.5f + (rr.nextFloat() - 0.5f) * r * 0.4f, clashY + sin(a0) * len * 0.5f + (rr.nextFloat() - 0.5f) * r * 0.4f)
             val end = Offset(clashX + cos(a0) * len, clashY + sin(a0) * len)
-            val col = if (cos(a0) < 0) CoolCore else WarmCore
+            val col = if (cos(a0) < 0) cCoolCore else cWarmCore
             drawLine(col.copy(alpha = 0.55f * k), c, mid, strokeWidth = unit * 0.0035f, cap = StrokeCap.Round, blendMode = BlendMode.Plus)
             drawLine(col.copy(alpha = 0.35f * k), mid, end, strokeWidth = unit * 0.0025f, cap = StrokeCap.Round, blendMode = BlendMode.Plus)
         }
@@ -510,7 +529,7 @@ private class Scene(val size: Size) {
             val px = clashX + cos(a) * dist
             val py = clashY + sin(a) * dist * 0.6f + g
             val tail = Offset(px - cos(a) * unit * 0.02f, py - sin(a) * unit * 0.012f - unit * 0.01f * life)
-            val col = if (cos(a) < 0) CoolCore else WarmCore
+            val col = if (cos(a) < 0) cCoolCore else cWarmCore
             val alpha = (1f - life) * 0.8f * k
             drawLine(col.copy(alpha = alpha), tail, Offset(px, py), strokeWidth = s.size * unit * 0.0022f, cap = StrokeCap.Round, blendMode = BlendMode.Plus)
         }

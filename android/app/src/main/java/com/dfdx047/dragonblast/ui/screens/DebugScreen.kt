@@ -71,10 +71,10 @@ fun DebugScreen(vm: LauncherViewModel) {
     var confirmReset by remember { mutableStateOf(false) }
     var tail by remember { mutableStateOf("") }
     var cacheSize by remember { mutableStateOf(0L) }
-    LaunchedEffect(vm.message) {
+    LaunchedEffect(vm.message, vm.selectedGame) {
         withContext(Dispatchers.IO) {
-            tail = Diagnostics.logTail()
-            cacheSize = Diagnostics.dirSize(AppPaths.cache)
+            tail = Diagnostics.logTail(vm.selectedGame)
+            cacheSize = Diagnostics.dirSize(AppPaths.cache(vm.selectedGame))
         }
     }
 

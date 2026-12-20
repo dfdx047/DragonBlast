@@ -40,8 +40,13 @@ public final class LaunchConfig {
         return dir;
     }
 
+    static android.content.SharedPreferences gamePrefs(Context context) {
+        return context.getSharedPreferences(
+                com.dfdx047.dragonblast.data.GameTitle.activePrefsName(context), Context.MODE_PRIVATE);
+    }
+
     static File gameDataRoot(Context context) {
-        return new File(root(context), "game");
+        return new File(root(context), com.dfdx047.dragonblast.data.GameTitle.activeGameDirName(context));
     }
 
     static boolean gameInstalled(Context context) {
@@ -101,7 +106,7 @@ public final class LaunchConfig {
 
     /** Renderer (launcher Graphics): the Renut by default, Xenia's emulated GPU for comparison. */
     static boolean renut(Context context) {
-        return "renut".equals(context.getSharedPreferences("options", Context.MODE_PRIVATE).getString("renderer", "renut"));
+        return "renut".equals(gamePrefs(context).getString("renderer", "renut"));
     }
 
     /**
@@ -144,7 +149,7 @@ public final class LaunchConfig {
 
     /** Render height chosen in the launcher (Settings.kt render_height); older saves kept a percent of 720p. */
     static int renderHeight(Context context) {
-        android.content.SharedPreferences p = context.getSharedPreferences("options", Context.MODE_PRIVATE);
+        android.content.SharedPreferences p = gamePrefs(context);
         int h = p.getInt("render_height", 0);
         if (h <= 0) h = p.contains("render_scale") ? p.getInt("render_scale", 100) * 720 / 100 : defaultRenderHeight(context);
         int[] heights = renut(context) ? new int[] {360, 480, 540, 720, 1080, 1440, 2160} : new int[] {360, 480, 540, 720};
@@ -173,7 +178,7 @@ public final class LaunchConfig {
     }
 
     static int renderScale(Context context) {
-        return context.getSharedPreferences("options", Context.MODE_PRIVATE).getInt("render_scale",
+        return gamePrefs(context).getInt("render_scale",
                 defaultRenderScale(context));
     }
 
@@ -193,18 +198,23 @@ public final class LaunchConfig {
     // Raging Blast 2 runs its game logic once per frame: capped at 30 the whole game plays at half
     // speed. Only the 60 modes are offered; older saved 30 fps choices become 60.
     static int fpsMode(Context context) {
-        int mode = context.getSharedPreferences("options", Context.MODE_PRIVATE).getInt("fps_mode", 2);
+        int mode = gamePrefs(context).getInt("fps_mode", 2);
         return sixty(mode) ? mode : 2;
     }
 
+    static String zeroFgMode(Context context) {
+        String z = gamePrefs(context).getString("zerofg_mode", "off");
+        return ("reallyzero".equals(z) || "zero".equals(z)) ? z : "off";
+    }
+
     static void setRenderScale(Context context, int scale) {
-        context.getSharedPreferences("options", Context.MODE_PRIVATE).edit().putInt("render_scale", scale).apply();
+        gamePrefs(context).edit().putInt("render_scale", scale).apply();
     }
 
     // Upscaler from the internal resolution to the screen: bilinear, or AMD FSR 1 (EASU + RCAS).
     /** Scan-out filter: "bilinear", "fsr" (FSR 1) or "cas" (AMD CAS); older saves kept only the FSR switch. */
     static String upscaler(Context context) {
-        android.content.SharedPreferences p = context.getSharedPreferences("options", Context.MODE_PRIVATE);
+        android.content.SharedPreferences p = gamePrefs(context);
         String u = p.getString("upscaler", null);
         if ("bilinear".equals(u) || "fsr".equals(u) || "cas".equals(u)) return u;
         return p.getBoolean("fsr", false) ? "fsr" : "bilinear";
@@ -233,15 +243,15 @@ public final class LaunchConfig {
 
     // On-screen frame rate in the top right corner.
     static boolean showFps(Context context) {
-        return context.getSharedPreferences("options", Context.MODE_PRIVATE).getBoolean("show_fps", false);
+        return gamePrefs(context).getBoolean("show_fps", false);
     }
 
     static void setShowFps(Context context, boolean on) {
-        context.getSharedPreferences("options", Context.MODE_PRIVATE).edit().putBoolean("show_fps", on).apply();
+        gamePrefs(context).edit().putBoolean("show_fps", on).apply();
     }
 
     static void setFpsMode(Context context, int mode) {
-        context.getSharedPreferences("options", Context.MODE_PRIVATE).edit().putInt("fps_mode", mode).apply();
+        gamePrefs(context).edit().putInt("fps_mode", mode).apply();
     }
 
     /** Internal resolution label at a scale (the game renders 1280x720). */
@@ -394,7 +404,7 @@ public final class LaunchConfig {
 
     /** Xbox 360 system language ID (XLanguage enum) from the launcher setting ("auto" follows the device locale). */
     static int gameLanguageId(Context context) {
-        String key = context.getSharedPreferences("options", Context.MODE_PRIVATE).getString("game_language", "auto");
+        String key = gamePrefs(context).getString("game_language", "auto");
         if ("auto".equals(key)) {
             key = java.util.Locale.getDefault().getLanguage().toLowerCase(java.util.Locale.US);
         }
@@ -414,12 +424,15 @@ public final class LaunchConfig {
         Map<String, String> args = new LinkedHashMap<>();
         List<String> defaults = new ArrayList<>();
         defaults.add("--game_data_root=" + gameDataRoot(context));
-        defaults.add("--user_data_root=" + dir(context, "saves"));
-        defaults.add("--cache_root=" + dir(context, "cache"));
-        defaults.add("--log_file=" + new File(dir(context, "logs"), "rb2.log"));
+        defaults.add("--user_data_root=" + dir(context, com.dfdx047.dragonblast.data.GameTitle.activeSavesDirName(context)));
+        defaults.add("--cache_root=" + dir(context, com.dfdx047.dragonblast.data.GameTitle.activeCacheDirName(context)));
+        defaults.add("--log_file=" + new File(
+                dir(context, com.dfdx047.dragonblast.data.GameTitle.activeLogsDirName(context)),
+                com.dfdx047.dragonblast.data.GameTitle.activeLogFileName(context)));
         defaults.add("--log_level=info");
         defaults.add("--log_flush_interval=2");
-        defaults.add("--perf_log_csv=" + new File(dir(context, "perf"), "frames.csv"));
+        defaults.add("--perf_log_csv=" + new File(
+                dir(context, com.dfdx047.dragonblast.data.GameTitle.activePerfDirName(context)), "frames.csv"));
         defaults.add("--gpu_plugin=xenos");
         // Xenia path: the game's occlusion queries only on Adreno. The Mali-G57 driver crashes in vkCmdEndQuery
         // (Zandatsu, RG Cube); elsewhere the game gets the fixed sample count (everything "visible").
@@ -451,13 +464,12 @@ public final class LaunchConfig {
         final boolean renut = renut(context);
         defaults.add("--swordman_renderer=" + (renut ? "renut" : "xenos"));
         // Budokai Tenkaichi 3 controls in fights (android/native/src/bt3_controls.cpp), touch and physical pads.
-        final String scheme = context.getSharedPreferences("options", Context.MODE_PRIVATE).getString("control_scheme", "rb2");
+        final String scheme = gamePrefs(context).getString("control_scheme", "rb2");
         defaults.add("--rb2_bt3_controls=" + "bt3".equals(scheme));
         // The physical controller's button remap of that scheme, in fights (android/native/src/pad_remap.cpp).
         defaults.addAll(com.dfdx047.dragonblast.controls.PadRemap.launchArgs(context, scheme));
         // 16:9 with side bars, or stretched over the whole (wider) screen; the game menu changes it live.
-        final boolean stretch = "stretch".equals(
-                context.getSharedPreferences("options", Context.MODE_PRIVATE).getString("aspect", "16:9"));
+        final boolean stretch = "stretch".equals(gamePrefs(context).getString("aspect", "16:9"));
         defaults.add("--present_letterbox=" + !stretch);
         // The Renut's scan-out has its own (renut_engine/gpu/backend/present.cpp FitFrame).
         if (renut) {
@@ -468,7 +480,7 @@ public final class LaunchConfig {
             defaults.add("--swordman_renut_resolve_mips_lazy=true");
             // "120 FPS": the Renut's own frame generation (renut/0025, glue cvar), not the emulated GPU's.
             defaults.add("--dbz3_frame_interpolation=" + frameGeneration(fpsMode(context)));
-            android.content.SharedPreferences o = context.getSharedPreferences("options", Context.MODE_PRIVATE);
+            android.content.SharedPreferences o = gamePrefs(context);
             boolean fx = !weakDevice(context);
             String skip = renutSkipList(o.getBoolean("fx_bloom", fx), o.getBoolean("fx_shadows", fx));
             if (!skip.isEmpty()) defaults.add("--swordman_renut_skip_ps=" + skip);
@@ -483,7 +495,7 @@ public final class LaunchConfig {
         } else {
             defaults.add("--rb2_render_scale=" + Math.max(50, Math.min(100, height * 100 / 720)));
         }
-        android.content.SharedPreferences opts = context.getSharedPreferences("options", Context.MODE_PRIVATE);
+        android.content.SharedPreferences opts = gamePrefs(context);
         // Dragon Blast launcher options. The game puts its music and voices on the 5.1 center
         // channel; folding to stereo ourselves keeps them on phone speakers.
         defaults.add("--audio_force_stereo=" + opts.getBoolean("audio_stereo", true));

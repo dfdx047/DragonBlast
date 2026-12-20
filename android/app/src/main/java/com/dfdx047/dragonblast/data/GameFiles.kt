@@ -12,9 +12,9 @@ import java.nio.channels.FileChannel
 import java.security.MessageDigest
 
 /**
- * Where things live: everything under the app's external files folder (Android/data/<package>/files), the
- * same layout RB2-Android's game shell uses (LaunchConfig): game/ (the extracted disc), saves/, cache/,
- * logs/, perf/, args.txt.
+ * Storage layout under Android/data/<package>/files (no storage permission required, reachable over ADB).
+ * RB2 keeps the original paths (`game/`, `saves/`, `cache/`, `logs/`, `perf/`); RB1 uses isolated
+ * `*_rb1/` folders so saves, caches, controls and mods never leak between the two games.
  */
 object AppPaths {
     lateinit var root: File
@@ -27,55 +27,102 @@ object AppPaths {
         internal = context.filesDir
     }
 
-    val game get() = File(root, "game")
-    val saves get() = File(root, "saves")
-    val cache get() = File(root, "cache")
-    val logs get() = File(root, "logs")
-    val perf get() = File(root, "perf")
+    fun game(title: GameTitle = GameTitle.RB2) = File(root, title.gameDirName)
+    fun saves(title: GameTitle = GameTitle.RB2) = File(root, title.savesDirName)
+    fun cache(title: GameTitle = GameTitle.RB2) = File(root, title.cacheDirName)
+    fun logs(title: GameTitle = GameTitle.RB2) = File(root, title.logsDirName)
+    fun perf(title: GameTitle = GameTitle.RB2) = File(root, title.perfDirName)
+    fun mods(title: GameTitle = GameTitle.RB2) = File(root, title.modsDirName).also { it.mkdirs() }
+    fun controls(title: GameTitle = GameTitle.RB2) = File(internal, title.controlsDirName)
+
+    // Backwards-compatible properties (default to RB2)
+    val game get() = game(GameTitle.RB2)
+    val saves get() = saves(GameTitle.RB2)
+    val cache get() = cache(GameTitle.RB2)
+    val logs get() = logs(GameTitle.RB2)
+    val perf get() = perf(GameTitle.RB2)
+    val controls get() = controls(GameTitle.RB2)
+
     /** Downloaded / imported drivers, one folder each (meta.json + .so). */
     val driverStore get() = File(internal, "driver_store")
     /** The game shell loads a custom driver from here (LaunchConfig: drivers/custom/<lib>). */
     val activeDriver get() = File(internal, "drivers/custom")
     val tmp get() = File(internal, "tmp").also { it.mkdirs() }
-    /** On-screen control layouts edited by the player (one JSON per layout kind and scheme). */
-    val controls get() = File(internal, "controls")
 }
 
-/** The supported disc: Xbox 360, USA, Rev 1 (title 4E4D0826). */
+/** Legacy RB2 constants kept for references. */
 object GameDisc {
     const val XEX_SIZE = 7_151_616L
-    /** SHA-256 of the supported default.xex (RB2-Android's installer). */
-    val ACCEPTED_XEX_SHA256 = setOf("d0291e647c33a5837a5d3521198ecb67a4e8d9bee80bbf691254a234e3ee989c")
-    /** The original USA release (v1.0): recognised to say so clearly. */
+    val ACCEPTED_XEX_SHA256 = GameTitle.RB2.acceptedXexSha256
     const val ORIGINAL_XEX_SHA256_PREFIX = "a7008a47c69d5620"
     val PACKS = listOf("data/X360/st_pack_x360.dir")
 }
 
 data class InstallState(
+    val title: GameTitle,
     val installed: Boolean,
     val xexOk: Boolean,
     val packsOk: Boolean,
     val sizeBytes: Long,
     val fileCount: Int,
+    val unverified: Boolean = false,
 ) {
     val playable get() = installed && xexOk && packsOk
 
     companion object {
-        fun scan(): InstallState {
-            val game = AppPaths.game
-            val xex = File(game, "default.xex")
-            if (!xex.isFile) return InstallState(false, false, false, 0, 0)
+        fun scan(title: GameTitle = GameTitle.RB2): InstallState {
+            val dir = AppPaths.game(title)
+            val xex = File(dir, "default.xex")
+            if (!xex.isFile) return InstallState(title, false, false, false, 0, 0, false)
             var size = 0L
             var count = 0
-            game.walkTopDown().filter { it.isFile }.forEach { size += it.length(); count++ }
-            val packs = GameDisc.PACKS.all { File(game, it).isFile } &&
-                (File(game, "data/X360").listFiles()?.count { it.name.startsWith("st_pack_") && it.name.endsWith(".afs") } ?: 0) >= 6
-            return InstallState(true, xex.length() == GameDisc.XEX_SIZE, packs, size, count)
+            dir.walkTopDown().filter { it.isFile }.forEach { size += it.length(); count++ }
+            val afsCount = File(dir, "data/X360").listFiles()
+                ?.count { it.name.startsWith("st_pack_") && it.name.endsWith(".afs") } ?: 0
+            val packs = GameDisc.PACKS.all { File(dir, it).isFile } && afsCount >= title.minAfsPacks
+            val unverified = File(dir, ".unverified_iso").isFile
+            // Accept exact expected size OR a non-empty valid XEX2 (> 1 MiB) when imported via "Continue anyway"
+            val xexOk = xex.length() == title.expectedXexSize || (unverified && xex.length() >= (1L shl 20))
+            return InstallState(title, true, xexOk, packs, size, count, unverified)
         }
     }
 }
 
-/** Why an ISO was refused: each has its own message in the three languages. */
+/**
+ * Result of pre-import non-blocking ISO verification (reads XDVDFS + default.xex header & SHA-256 directly
+ * from the ISO before extracting several GB).
+ */
+data class IsoInspection(
+    val uri: Uri,
+    val targetTitle: GameTitle,
+    val verdict: Verdict,
+    val detectedTitleId: String = "",
+    val detectedMediaId: String = "",
+    val detectedGame: GameTitle? = null,
+    val xexSize: Long = 0L,
+    val xexSha256: String = "",
+    val fileCount: Int = 0,
+    val totalBytes: Long = 0L,
+    val detail: String = "",
+) {
+    enum class Verdict {
+        /** Exact verified USA dump for the chosen game (RB1 USA or RB2 USA Rev 1). */
+        VERIFIED,
+        /** User picked RB1 ISO in the RB2 slot, or RB2 ISO in the RB1 slot. */
+        WRONG_GAME,
+        /** User picked RB2 USA Rev 0 (v1.0) instead of Rev 1 (v1.1). */
+        RB2_REV0,
+        /** Valid Xbox 360 ISO with default.xex, but different hash / region / mod / translation. */
+        UNVERIFIED_VARIANT,
+        /** Not an Xbox 360 ISO, missing default.xex, or damaged filesystem table. */
+        INVALID,
+    }
+
+    val canContinueAnyway: Boolean
+        get() = verdict == Verdict.WRONG_GAME || verdict == Verdict.RB2_REV0 || verdict == Verdict.UNVERIFIED_VARIANT
+}
+
+/** Why an ISO failed to open or extract. */
 class IsoFailure(val reason: Reason, val detail: String = "") : Exception(detail) {
     enum class Reason {
         OPEN, NOT_XBOX, INCOMPLETE, NO_XEX, NO_SPACE, ZEROED, WRONG_VERSION, ORIGINAL_RELEASE, DAMAGED_TABLE, MOVE, IO,
@@ -83,10 +130,7 @@ class IsoFailure(val reason: Reason, val detail: String = "") : Exception(detail
 }
 
 /**
- * Installs the game from the player's own disc image (port of RB2-Android's IsoInstaller): reads the XDVDFS
- * file system straight out of the picked document (plain XISO or a full XGD2 / XGD3 image), extracts every
- * file into game/ and checks it before replacing anything: default.xex must be the supported release and no
- * file may be cut short or zero-filled. Nothing is downloaded; the image never leaves the device.
+ * Fast non-blocking verifier & XDVDFS extractor for both Raging Blast 1 and Raging Blast 2 ISOs.
  */
 object IsoInstaller {
     private const val SECTOR = 2048
@@ -96,17 +140,138 @@ object IsoInstaller {
 
     private class Entry(val path: String, val sector: Long, val size: Long)
 
-    /** Runs on a worker thread. Returns (files, bytes). */
-    fun install(context: Context, uri: Uri, progress: (done: Long, total: Long, file: String) -> Unit): Pair<Int, Long> {
+    /**
+     * Fast pre-check (< 1s): inspects XDVDFS partition, parses XEX2 Title ID / Media ID, and hashes
+     * `default.xex` without writing anything to disk. Never blocks translated or modded ISOs when the
+     * caller offers "Continue anyway".
+     */
+    fun inspect(context: Context, uri: Uri, targetTitle: GameTitle): IsoInspection {
         val pfd = try {
             context.contentResolver.openFileDescriptor(uri, "r")
-        } catch (e: Exception) {
+        } catch (_: Exception) {
+            null
+        } ?: return IsoInspection(uri, targetTitle, IsoInspection.Verdict.INVALID, detail = "OPEN")
+
+        pfd.use { fd ->
+            FileInputStream(fd.fileDescriptor).use { input ->
+                val ch = input.channel
+                try {
+                    val imageSize = ch.size()
+                    val (base, rootSector, rootSize) = findPartition(ch)
+                        ?: return IsoInspection(uri, targetTitle, IsoInspection.Verdict.INVALID, detail = "NOT_XBOX")
+                    val files = ArrayList<Entry>()
+                    val dirs = ArrayList<String>()
+                    walk(ch, base, rootSector, rootSize, "", files, dirs, 0)
+                    var total = 0L
+                    var xexEntry: Entry? = null
+                    for (e in files) {
+                        total += e.size
+                        if (base + e.sector * SECTOR + e.size > imageSize) {
+                            return IsoInspection(uri, targetTitle, IsoInspection.Verdict.INVALID, detail = "INCOMPLETE:${e.path}")
+                        }
+                        if (e.path.equals("default.xex", ignoreCase = true)) xexEntry = e
+                    }
+                    if (xexEntry == null) {
+                        return IsoInspection(uri, targetTitle, IsoInspection.Verdict.INVALID, detail = "NO_XEX")
+                    }
+
+                    // Read XEX2 header (first 4096 bytes) + compute SHA-256 of default.xex
+                    val xexPos = base + xexEntry.sector * SECTOR
+                    val headLen = minOf(4096L, xexEntry.size).toInt()
+                    val headBuf = read(ch, xexPos, headLen)
+                        ?: return IsoInspection(uri, targetTitle, IsoInspection.Verdict.INVALID, detail = "INCOMPLETE:default.xex")
+                    val headBytes = ByteArray(headLen).also { headBuf.get(it) }
+                    val (titleId, mediaId) = parseXex2Ids(headBytes)
+
+                    val sha = MessageDigest.getInstance("SHA-256")
+                    val buf = ByteBuffer.allocateDirect(1 shl 20)
+                    val heap = ByteArray(1 shl 20)
+                    var pos = xexPos
+                    var left = xexEntry.size
+                    while (left > 0) {
+                        buf.clear()
+                        buf.limit(minOf(buf.capacity().toLong(), left).toInt())
+                        val n = ch.read(buf, pos)
+                        if (n <= 0) return IsoInspection(uri, targetTitle, IsoInspection.Verdict.INVALID, detail = "INCOMPLETE:default.xex")
+                        buf.flip()
+                        buf.get(heap, 0, n)
+                        sha.update(heap, 0, n)
+                        pos += n
+                        left -= n
+                    }
+                    val xexSha = sha.digest().joinToString("") { "%02x".format(it) }
+                    val detectedGame = GameTitle.fromTitleId(titleId)
+
+                    val verdict = when {
+                        xexSha in targetTitle.acceptedXexSha256 -> IsoInspection.Verdict.VERIFIED
+                        detectedGame != null && detectedGame != targetTitle -> IsoInspection.Verdict.WRONG_GAME
+                        targetTitle == GameTitle.RB2 &&
+                            targetTitle.rev0XexPrefix != null &&
+                            xexSha.startsWith(targetTitle.rev0XexPrefix) -> IsoInspection.Verdict.RB2_REV0
+                        else -> IsoInspection.Verdict.UNVERIFIED_VARIANT
+                    }
+
+                    return IsoInspection(
+                        uri = uri,
+                        targetTitle = targetTitle,
+                        verdict = verdict,
+                        detectedTitleId = titleId,
+                        detectedMediaId = mediaId,
+                        detectedGame = detectedGame,
+                        xexSize = xexEntry.size,
+                        xexSha256 = xexSha,
+                        fileCount = files.size,
+                        totalBytes = total,
+                    )
+                } catch (f: IsoFailure) {
+                    return IsoInspection(uri, targetTitle, IsoInspection.Verdict.INVALID, detail = "${f.reason.name}:${f.detail}")
+                } catch (e: Exception) {
+                    return IsoInspection(uri, targetTitle, IsoInspection.Verdict.INVALID, detail = "IO:${e.message ?: ""}")
+                }
+            }
+        }
+    }
+
+    /** Parses Xbox 360 XEX2 optional headers to extract Title ID and Media ID (big-endian). */
+    private fun parseXex2Ids(head: ByteArray): Pair<String, String> {
+        if (head.size < 32) return "" to ""
+        if (head[0] != 'X'.code.toByte() || head[1] != 'E'.code.toByte() ||
+            head[2] != 'X'.code.toByte() || head[3] != '2'.code.toByte()
+        ) return "" to ""
+        val bb = ByteBuffer.wrap(head).order(ByteOrder.BIG_ENDIAN)
+        val headerCount = bb.getInt(20)
+        if (headerCount <= 0 || headerCount > 128) return "" to ""
+        for (i in 0 until headerCount) {
+            val off = 24 + i * 8
+            if (off + 8 > head.size) break
+            val key = bb.getInt(off)
+            val value = bb.getInt(off + 4)
+            if (key == 0x00040006 && value >= 0 && value + 16 <= head.size) {
+                val mediaId = "%08X".format(bb.getInt(value))
+                val titleId = "%08X".format(bb.getInt(value + 12))
+                return titleId to mediaId
+            }
+        }
+        return "" to ""
+    }
+
+    /** Runs on a worker thread. Returns (files, bytes). */
+    fun install(
+        context: Context,
+        uri: Uri,
+        targetTitle: GameTitle = GameTitle.RB2,
+        allowUnverified: Boolean = false,
+        progress: (done: Long, total: Long, file: String) -> Unit,
+    ): Pair<Int, Long> {
+        val pfd = try {
+            context.contentResolver.openFileDescriptor(uri, "r")
+        } catch (_: Exception) {
             null
         } ?: throw IsoFailure(IsoFailure.Reason.OPEN)
         pfd.use {
             FileInputStream(it.fileDescriptor).use { input ->
                 try {
-                    return extract(input.channel, AppPaths.game, progress)
+                    return extract(input.channel, AppPaths.game(targetTitle), targetTitle, allowUnverified, progress)
                 } catch (e: IOException) {
                     throw IsoFailure(IsoFailure.Reason.IO, e.message ?: "")
                 }
@@ -114,23 +279,29 @@ object IsoInstaller {
         }
     }
 
-    private fun extract(ch: FileChannel, dest: File, progress: (Long, Long, String) -> Unit): Pair<Int, Long> {
-        val imageSize = ch.size()
-        var base = -1L
-        var rootSector = 0L
-        var rootSize = 0L
+    private fun findPartition(ch: FileChannel): Triple<Long, Long, Long>? {
         for (off in PARTITIONS) {
             val b = read(ch, off + 32L * SECTOR, 28) ?: continue
             val m = ByteArray(MAGIC.size)
             b.get(m)
             if (m.contentEquals(MAGIC)) {
-                base = off
-                rootSector = b.int.toLong() and 0xFFFFFFFFL
-                rootSize = b.int.toLong() and 0xFFFFFFFFL
-                break
+                val rootSector = b.int.toLong() and 0xFFFFFFFFL
+                val rootSize = b.int.toLong() and 0xFFFFFFFFL
+                return Triple(off, rootSector, rootSize)
             }
         }
-        if (base < 0) throw IsoFailure(IsoFailure.Reason.NOT_XBOX)
+        return null
+    }
+
+    private fun extract(
+        ch: FileChannel,
+        dest: File,
+        targetTitle: GameTitle,
+        allowUnverified: Boolean,
+        progress: (Long, Long, String) -> Unit,
+    ): Pair<Int, Long> {
+        val imageSize = ch.size()
+        val (base, rootSector, rootSize) = findPartition(ch) ?: throw IsoFailure(IsoFailure.Reason.NOT_XBOX)
 
         val files = ArrayList<Entry>()
         val dirs = ArrayList<String>()
@@ -193,7 +364,6 @@ object IsoInstaller {
                         progress(done, total, e.path)
                     }
                 }
-                // A copy that stopped part-way leaves zeros where data should be.
                 if (e.size >= 65536 && (headZero || (e.size >= (16L shl 20) && allZero(tail, 0, tail.size)))) {
                     throw IsoFailure(IsoFailure.Reason.ZEROED, e.path)
                 }
@@ -205,12 +375,14 @@ object IsoInstaller {
         }
 
         val got = xexSha ?: ""
-        if (got !in GameDisc.ACCEPTED_XEX_SHA256) {
+        val verified = got in targetTitle.acceptedXexSha256
+        if (!verified && !allowUnverified) {
             tmp.deleteRecursively()
-            throw IsoFailure(
-                if (got.startsWith(GameDisc.ORIGINAL_XEX_SHA256_PREFIX)) IsoFailure.Reason.ORIGINAL_RELEASE else IsoFailure.Reason.WRONG_VERSION,
-                got,
-            )
+            val isRev0 = targetTitle.rev0XexPrefix != null && got.startsWith(targetTitle.rev0XexPrefix)
+            throw IsoFailure(if (isRev0) IsoFailure.Reason.ORIGINAL_RELEASE else IsoFailure.Reason.WRONG_VERSION, got)
+        }
+        if (!verified) {
+            File(tmp, ".unverified_iso").writeText(got)
         }
 
         // Swap by renaming, so a failure never leaves the device without a working install.

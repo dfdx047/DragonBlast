@@ -83,7 +83,8 @@ class ControlsGuideActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         AppPaths.init(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        val settings = SettingsStore(this).load()
+        com.dfdx047.dragonblast.controls.ControlLayoutStore.currentGame = com.dfdx047.dragonblast.data.GameTitle.active(this)
+        val settings = SettingsStore(this, com.dfdx047.dragonblast.data.GameTitle.active(this)).load()
         setContent { DragonBlastTheme { ControlsGuide(settings) { finish() } } }
     }
 }

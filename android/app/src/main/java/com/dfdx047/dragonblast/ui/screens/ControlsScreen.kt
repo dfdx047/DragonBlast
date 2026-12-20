@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Gamepad
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.SportsMartialArts
 import androidx.compose.material.icons.outlined.TouchApp
@@ -50,6 +51,7 @@ import com.dfdx047.dragonblast.R
 import com.dfdx047.dragonblast.data.ButtonStyle
 import com.dfdx047.dragonblast.data.ControlScheme
 import com.dfdx047.dragonblast.data.Haptics
+import com.dfdx047.dragonblast.data.LocalMpMode
 import com.dfdx047.dragonblast.data.StickMode
 import com.dfdx047.dragonblast.data.TouchMode
 import com.dfdx047.dragonblast.data.TouchPreset
@@ -204,6 +206,38 @@ fun ControlsScreen(vm: LauncherViewModel) {
                 selected = s.haptics,
                 onSelect = { hp -> vm.update { it.copy(haptics = hp) } },
             )
+            Divider()
+            SettingSwitch(
+                stringResource(R.string.ctl_game_rumble),
+                help(R.string.ctl_game_rumble_short, R.string.ctl_game_rumble_long),
+                s.gameRumble,
+            ) { v -> vm.update { it.copy(gameRumble = v) } }
+        }
+
+        SectionCard(
+            stringResource(R.string.ctl_local_mp_title),
+            Icons.Outlined.Groups,
+            subtitle = stringResource(R.string.ctl_local_mp_sub),
+        ) {
+            ChoiceRow(
+                title = stringResource(R.string.ctl_local_mp_mode),
+                help = help(R.string.ctl_local_mp_short, R.string.ctl_local_mp_long),
+                options = listOf(
+                    Choice(LocalMpMode.OFF, stringResource(R.string.off)),
+                    Choice(LocalMpMode.TWO_PADS, stringResource(R.string.ctl_local_mp_two_pads)),
+                    Choice(LocalMpMode.PAD_PLUS_TOUCH, stringResource(R.string.ctl_local_mp_pad_touch)),
+                ),
+                selected = s.localMpMode,
+                onSelect = { mp -> vm.update { it.copy(localMpMode = mp) } },
+            )
+            if (s.localMpMode == LocalMpMode.PAD_PLUS_TOUCH) {
+                Divider()
+                SettingSwitch(
+                    stringResource(R.string.ctl_local_mp_swap),
+                    help(R.string.ctl_local_mp_swap_short),
+                    s.localMpTouchIsP2,
+                ) { v -> vm.update { it.copy(localMpTouchIsP2 = v) } }
+            }
         }
 
         SectionCard(stringResource(R.string.ctl_pad), Icons.Outlined.Gamepad, subtitle = stringResource(R.string.ctl_pad_sub)) {

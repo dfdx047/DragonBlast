@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dfdx047.dragonblast.R
 import com.dfdx047.dragonblast.ui.theme.DbColors
+import com.dfdx047.dragonblast.ui.theme.LocalGamePalette
 import com.dfdx047.dragonblast.ui.theme.Rajdhani
 
 /** Short caption under a setting plus the long explanation behind its "!" button. */
@@ -81,11 +82,12 @@ fun SectionCard(
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val p = LocalGamePalette.current
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = p.slate,
+        border = BorderStroke(1.dp, p.lineSoft),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -94,18 +96,18 @@ fun SectionCard(
                         Modifier
                             .size(32.dp)
                             .clip(RoundedCornerShape(9.dp))
-                            .background(DbColors.SlateHighest)
-                            .border(1.dp, DbColors.Line, RoundedCornerShape(9.dp)),
+                            .background(p.slateHighest)
+                            .border(1.dp, p.line, RoundedCornerShape(9.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(icon, null, tint = DbColors.Ember, modifier = Modifier.size(18.dp))
+                        Icon(icon, null, tint = p.accent, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(title.uppercase(), style = MaterialTheme.typography.titleMedium, color = DbColors.Silver)
+                    Text(title.uppercase(), style = MaterialTheme.typography.titleMedium, color = p.silver)
                     if (subtitle != null) {
-                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.textDim)
                     }
                 }
                 trailing?.invoke()
@@ -118,6 +120,7 @@ fun SectionCard(
 /** The small "!" next to a setting's name: opens the long explanation. */
 @Composable
 fun InfoButton(title: String, text: String) {
+    val p = LocalGamePalette.current
     var open by remember { mutableStateOf(false) }
     Box(
         Modifier
@@ -128,7 +131,7 @@ fun InfoButton(title: String, text: String) {
     ) {
         // drawn, not a font glyph: a bar and a dot inside a thin ring
         androidx.compose.foundation.Canvas(Modifier.size(19.dp)) {
-            val c = DbColors.Steel
+            val c = p.secondary
             val r = size.minDimension / 2
             drawCircle(c.copy(alpha = 0.8f), r - 0.7.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.3.dp.toPx()))
             val sw = 1.8.dp.toPx()
@@ -141,19 +144,20 @@ fun InfoButton(title: String, text: String) {
 
 @Composable
 fun InfoDialog(title: String, text: String, onDismiss: () -> Unit) {
+    val p = LocalGamePalette.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DbColors.SlateHigh,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge, color = DbColors.Text) },
+        containerColor = p.slateHigh,
+        title = { Text(title, style = MaterialTheme.typography.titleLarge, color = p.text) },
         text = {
             Text(
                 text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = DbColors.TextDim,
+                color = p.textDim,
                 modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
             )
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it), color = DbColors.Ember) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it), color = p.accent) } },
     )
 }
 
@@ -178,6 +182,7 @@ private fun SettingLabel(title: String, help: Help?, modifier: Modifier = Modifi
 
 @Composable
 fun SettingSwitch(title: String, help: Help? = null, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    val p = LocalGamePalette.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         SettingLabel(title, help, Modifier.weight(1f).padding(end = 12.dp), enabled)
         Switch(
@@ -185,12 +190,12 @@ fun SettingSwitch(title: String, help: Help? = null, checked: Boolean, enabled: 
             onCheckedChange = onChange,
             enabled = enabled,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = DbColors.Graphite,
-                checkedTrackColor = DbColors.Ember,
-                checkedBorderColor = DbColors.Ember,
-                uncheckedThumbColor = DbColors.TextDim,
-                uncheckedTrackColor = DbColors.SlateHighest,
-                uncheckedBorderColor = DbColors.Line,
+                checkedThumbColor = p.graphite,
+                checkedTrackColor = p.accent,
+                checkedBorderColor = p.accent,
+                uncheckedThumbColor = p.textDim,
+                uncheckedTrackColor = p.slateHighest,
+                uncheckedBorderColor = p.line,
             ),
         )
     }
@@ -208,6 +213,7 @@ fun SettingSlider(
     label: (Float) -> String,
     onChange: (Float) -> Unit,
 ) {
+    val p = LocalGamePalette.current
     var dragging by remember { mutableStateOf(false) }
     var local by remember { mutableFloatStateOf(value) }
     val shown = if (dragging) local else value
@@ -217,7 +223,7 @@ fun SettingSlider(
             Text(
                 label(shown),
                 style = MaterialTheme.typography.titleMedium,
-                color = if (enabled) DbColors.Ember else DbColors.TextFaint,
+                color = if (enabled) p.accent else p.textFaint,
             )
         }
         Slider(
@@ -234,11 +240,11 @@ fun SettingSlider(
             steps = steps,
             enabled = enabled,
             colors = SliderDefaults.colors(
-                thumbColor = DbColors.EmberGlow,
-                activeTrackColor = DbColors.Ember,
-                inactiveTrackColor = DbColors.SlateHighest,
-                activeTickColor = DbColors.Graphite.copy(alpha = 0.5f),
-                inactiveTickColor = DbColors.TextFaint.copy(alpha = 0.5f),
+                thumbColor = p.accentGlow,
+                activeTrackColor = p.accent,
+                inactiveTrackColor = p.slateHighest,
+                activeTickColor = p.graphite.copy(alpha = 0.5f),
+                inactiveTickColor = p.textFaint.copy(alpha = 0.5f),
             ),
         )
     }
@@ -278,12 +284,13 @@ fun <T> ChoiceRow(
 
 @Composable
 private fun <T> ChoiceChip(o: Choice<T>, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val p = LocalGamePalette.current
     val shape = RoundedCornerShape(12.dp)
     Column(
         modifier
             .clip(shape)
-            .background(if (chosen) DbColors.Ember.copy(alpha = 0.08f) else DbColors.SlateHigh)
-            .border(1.dp, if (chosen) DbColors.Ember.copy(alpha = 0.85f) else DbColors.Line, shape)
+            .background(if (chosen) p.accent.copy(alpha = 0.10f) else p.slateHigh)
+            .border(1.dp, if (chosen) p.accent.copy(alpha = 0.85f) else p.line, shape)
             .selectable(selected = chosen, enabled = o.enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -292,9 +299,9 @@ private fun <T> ChoiceChip(o: Choice<T>, chosen: Boolean, modifier: Modifier, on
             o.label,
             style = MaterialTheme.typography.labelLarge,
             color = when {
-                !o.enabled -> DbColors.TextFaint
-                chosen -> DbColors.EmberGlow
-                else -> DbColors.Text
+                !o.enabled -> p.textFaint
+                chosen -> p.accentGlow
+                else -> p.text
             },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -304,7 +311,7 @@ private fun <T> ChoiceChip(o: Choice<T>, chosen: Boolean, modifier: Modifier, on
             Text(
                 o.note,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (chosen) DbColors.Ember.copy(alpha = 0.8f) else DbColors.TextFaint,
+                color = if (chosen) p.accent.copy(alpha = 0.85f) else p.textFaint,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -349,7 +356,7 @@ fun <T> SettingDropdown(title: String, options: List<Pair<T, String>>, selected:
 }
 
 @Composable
-fun Divider() = HorizontalDivider(color = DbColors.LineSoft)
+fun Divider() = HorizontalDivider(color = LocalGamePalette.current.lineSoft)
 
 enum class Level { OK, INFO, WARN, ERROR }
 
@@ -408,11 +415,12 @@ fun Modifier.gradientText(brush: Brush): Modifier = this
         drawRect(brush, blendMode = BlendMode.SrcAtop)
     }
 
-/** "DRAGON BLAST" in brushed silver with a warm edge at the bottom. */
+/** "DRAGON BLAST" in brushed silver with the active game's signature edge color at the bottom. */
 @Composable
-fun Logo(size: Int = 30, modifier: Modifier = Modifier) {
+fun Logo(size: Int = 30, modifier: Modifier = Modifier, text: String = "DRAGON BLAST") {
+    val p = LocalGamePalette.current
     Text(
-        "DRAGON BLAST",
+        text,
         fontFamily = Rajdhani,
         fontWeight = FontWeight.Bold,
         fontSize = size.sp,
@@ -424,7 +432,7 @@ fun Logo(size: Int = 30, modifier: Modifier = Modifier) {
                 0f to Color(0xFFF4F6F8),
                 0.55f to Color(0xFFC3CAD3),
                 0.8f to Color(0xFF9AA4B0),
-                1f to DbColors.Ember,
+                1f to p.accent,
             ),
         ),
     )

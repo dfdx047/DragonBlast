@@ -96,7 +96,7 @@ class PadRemapActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         AppPaths.init(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        val scheme = SettingsStore(this).load().controlScheme
+        val scheme = SettingsStore(this, com.dfdx047.dragonblast.data.GameTitle.active(this)).load().controlScheme
         setContent {
             DragonBlastTheme {
                 PadRemapScreen(

@@ -35,12 +35,14 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.SmartDisplay
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -67,6 +69,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dfdx047.dragonblast.DragonBlastApp
 import com.dfdx047.dragonblast.R
+import com.dfdx047.dragonblast.data.GameTitle
 import com.dfdx047.dragonblast.data.Orientation
 import com.dfdx047.dragonblast.ui.LauncherTab
 import com.dfdx047.dragonblast.ui.LauncherViewModel
@@ -83,6 +86,7 @@ import com.dfdx047.dragonblast.ui.components.color
 import com.dfdx047.dragonblast.ui.components.formatBytes
 import com.dfdx047.dragonblast.ui.components.help
 import com.dfdx047.dragonblast.ui.theme.DbColors
+import com.dfdx047.dragonblast.ui.theme.LocalGamePalette
 
 @Composable
 fun HomeScreen(vm: LauncherViewModel, goTo: (LauncherTab) -> Unit) {
@@ -91,6 +95,9 @@ fun HomeScreen(vm: LauncherViewModel, goTo: (LauncherTab) -> Unit) {
         if (uri != null) vm.importIso(uri)
     }
     fun openPicker() = pickIso.launch(arrayOf("application/x-iso9660-image", "application/octet-stream", "*/*"))
+    val p = LocalGamePalette.current
+    val game = vm.selectedGame
+    val isRb1 = game == GameTitle.RB1
     val install = vm.install
     val ready = install?.playable == true
     var confirmDelete by remember { mutableStateOf(false) }
@@ -100,7 +107,7 @@ fun HomeScreen(vm: LauncherViewModel, goTo: (LauncherTab) -> Unit) {
         CardsPage(fullWidthFirst = true) {
             val (status, level) = when {
                 install == null -> stringResource(R.string.status_checking) to Level.INFO
-                vm.busy?.label == R.string.busy_import -> stringResource(R.string.status_importing) to Level.INFO
+                vm.busy?.label == R.string.busy_import || vm.busy?.label == R.string.busy_verify -> stringResource(R.string.status_importing) to Level.INFO
                 ready -> stringResource(R.string.status_ready) to Level.OK
                 install.installed -> stringResource(R.string.status_incomplete) to Level.WARN
                 else -> stringResource(R.string.status_no_iso) to Level.WARN
@@ -108,15 +115,42 @@ fun HomeScreen(vm: LauncherViewModel, goTo: (LauncherTab) -> Unit) {
             val shape = RoundedCornerShape(22.dp)
             ClashStage(
                 ready = ready,
+                game = game,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (wide) 250.dp else 320.dp)
                     .clip(shape)
-                    .border(1.dp, DbColors.Line, shape),
+                    .border(1.dp, p.line, shape),
             ) {
-                Column(Modifier.align(Alignment.TopStart).padding(18.dp)) {
-                    Logo(if (wide) 30 else 32)
-                    Text(stringResource(R.string.game_title), style = MaterialTheme.typography.labelLarge, color = DbColors.TextDim)
+                Row(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Logo(if (wide) 30 else 32, text = if (isRb1) "RAGING BLAST" else "RAGING BLAST 2")
+                        Text(
+                            stringResource(if (isRb1) R.string.game_title_rb1 else R.string.game_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = p.textDim,
+                        )
+                    }
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(p.ink.copy(alpha = 0.72f))
+                            .border(1.dp, p.accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                            .clickable { vm.returnToSelector() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(Icons.Outlined.SwapHoriz, null, tint = p.accent, modifier = Modifier.size(16.dp))
+                        Text(stringResource(R.string.switch_game), style = MaterialTheme.typography.labelMedium, color = p.text)
+                    }
                 }
                 Row(
                     Modifier
@@ -135,39 +169,58 @@ fun HomeScreen(vm: LauncherViewModel, goTo: (LauncherTab) -> Unit) {
                 }
             }
 
-            SectionCard(stringResource(R.string.files_title), Icons.Outlined.FolderOpen, subtitle = stringResource(R.string.files_subtitle)) {
+            SectionCard(
+                stringResource(R.string.files_title),
+                Icons.Outlined.FolderOpen,
+                subtitle = stringResource(if (isRb1) R.string.files_subtitle_rb1 else R.string.files_subtitle),
+            ) {
                 if (install?.installed == true) {
                     StatusLine(
                         stringResource(R.string.files_installed, install.fileCount, formatBytes(install.sizeBytes)),
                         if (ready) Level.OK else Level.WARN,
                     )
+                    if (install.unverified) StatusLine(stringResource(R.string.files_unverified_note), Level.WARN)
                     if (!install.xexOk) StatusLine(stringResource(R.string.files_xex_bad), Level.ERROR)
                     if (!install.packsOk) StatusLine(stringResource(R.string.files_packs_bad), Level.ERROR)
                 } else {
-                    Text(stringResource(R.string.files_help), style = MaterialTheme.typography.bodySmall, color = DbColors.TextDim)
+                    Text(
+                        stringResource(if (isRb1) R.string.files_help_rb1 else R.string.files_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = p.textDim,
+                    )
                 }
                 vm.importError?.let { StatusLine(it, Level.ERROR) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = ::openPicker,
                         enabled = vm.busy == null,
-                        border = BorderStroke(1.dp, DbColors.Line),
+                        border = BorderStroke(1.dp, p.line),
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Icon(Icons.Outlined.Album, null, tint = DbColors.Ember)
+                        Icon(Icons.Outlined.Album, null, tint = p.accent)
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(if (install?.installed == true) R.string.files_reimport else R.string.files_import), color = DbColors.Text)
+                        Text(stringResource(if (install?.installed == true) R.string.files_reimport else R.string.files_import), color = p.text)
+                    }
+                    OutlinedButton(
+                        onClick = { goTo(LauncherTab.MODS) },
+                        enabled = vm.busy == null,
+                        border = BorderStroke(1.dp, p.line),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(Icons.Outlined.Extension, null, tint = p.accent)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.tab_mods), color = p.text)
                     }
                     if (install?.installed == true) {
                         OutlinedButton(
                             onClick = { confirmDelete = true },
                             enabled = vm.busy == null,
-                            border = BorderStroke(1.dp, DbColors.Line),
+                            border = BorderStroke(1.dp, p.line),
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Icon(Icons.Outlined.DeleteOutline, null, tint = DbColors.TextDim)
+                            Icon(Icons.Outlined.DeleteOutline, null, tint = p.textDim)
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.files_delete), color = DbColors.TextDim)
+                            Text(stringResource(R.string.files_delete), color = p.textDim)
                         }
                     }
                 }
@@ -214,9 +267,10 @@ fun HomeScreen(vm: LauncherViewModel, goTo: (LauncherTab) -> Unit) {
     }
 }
 
-/** Ready: a solid ember button with a slow glow behind it. */
+/** Ready: solid accent button with a slow glow behind it. */
 @Composable
 private fun PlayButton(enabled: Boolean, onClick: () -> Unit) {
+    val p = LocalGamePalette.current
     val glow by rememberInfiniteTransition(label = "glow").animateFloat(
         0.25f, 0.55f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "g",
     )
@@ -227,19 +281,18 @@ private fun PlayButton(enabled: Boolean, onClick: () -> Unit) {
             .height(54.dp)
             .widthIn(min = 168.dp)
             .drawBehind {
-                // a soft halo just around the button, breathing slowly
                 val grow = 6.dp.toPx()
                 for (i in 1..3) {
                     val g = grow * i / 3f
                     drawRoundRect(
-                        DbColors.Ember.copy(alpha = glow * 0.22f / i),
+                        p.accent.copy(alpha = glow * 0.22f / i),
                         topLeft = androidx.compose.ui.geometry.Offset(-g, -g),
                         size = androidx.compose.ui.geometry.Size(size.width + g * 2, size.height + g * 2),
                         cornerRadius = CornerRadius(14.dp.toPx() + g),
                     )
                 }
             },
-        colors = ButtonDefaults.buttonColors(containerColor = DbColors.Ember, contentColor = Color(0xFF221508)),
+        colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.onAccent),
         shape = RoundedCornerShape(14.dp),
     ) {
         Icon(Icons.Filled.PlayArrow, null)

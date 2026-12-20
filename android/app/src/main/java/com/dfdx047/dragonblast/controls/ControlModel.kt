@@ -3,6 +3,7 @@ package com.dfdx047.dragonblast.controls
 import com.dfdx047.dragonblast.R
 import com.dfdx047.dragonblast.data.AppPaths
 import com.dfdx047.dragonblast.data.ControlScheme
+import com.dfdx047.dragonblast.data.GameTitle
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -487,14 +488,18 @@ object GameActions {
 
 /** Layouts edited by the player, as JSON in the app's internal folder: one file per scheme and kind. */
 object ControlLayoutStore {
+    @Volatile
+    var currentGame: GameTitle = GameTitle.RB2
 
-    private fun file(kind: LayoutKind, scheme: ControlScheme) = java.io.File(
-        AppPaths.controls,
+    private fun dir(title: GameTitle = currentGame) = AppPaths.controls(title)
+
+    private fun file(kind: LayoutKind, scheme: ControlScheme, title: GameTitle = currentGame) = java.io.File(
+        dir(title),
         if (kind == LayoutKind.GAMEPLAY) "fight_${if (scheme == ControlScheme.TENKAICHI) "bt3pad" else scheme.key}.json" else "menu.json",
     )
 
-    fun load(kind: LayoutKind, scheme: ControlScheme): ControlLayout {
-        val f = file(kind, scheme)
+    fun load(kind: LayoutKind, scheme: ControlScheme, title: GameTitle = currentGame): ControlLayout {
+        val f = file(kind, scheme, title)
         if (!f.isFile) return GameActions.defaultLayout(kind, scheme)
         return try {
             val saved = fromJson(JSONObject(f.readText()))
@@ -522,8 +527,8 @@ object ControlLayoutStore {
         file(kind, scheme).delete()
     }
 
-    fun resetAll() {
-        AppPaths.controls.listFiles()?.forEach { it.delete() }
+    fun resetAll(title: GameTitle = currentGame) {
+        dir(title).listFiles()?.forEach { it.delete() }
     }
 
     private fun inputsToJson(s: Set<PadInput>) = JSONArray().apply { s.forEach { put(it.name) } }

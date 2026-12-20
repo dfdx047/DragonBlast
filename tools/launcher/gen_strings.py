@@ -564,6 +564,83 @@ s("iso_err_table", "The disc's directory table is damaged.", "A tabela de diret�
 s("iso_err_move", "Could not move the extracted game into place.", "Não deu para colocar o jogo extraído no lugar.", "No se pudo mover el juego extraído a su sitio.")
 s("iso_err_io", "Reading the disc image failed: %1$s", "A leitura da imagem do disco falhou: %1$s", "Falló la lectura de la imagen del disco: %1$s")
 
+# Phase 2: Unified RB1 + RB2 launcher, non-blocking ISO verifier, Mods, ZeroFG 1.3, Game Rumble & Local Multiplayer
+s("selector_subtitle", "Choose a game · RB1 & RB2 native Android port", "Escolha um jogo · port nativo RB1 e RB2 para Android", "Elige un juego · port nativo RB1 y RB2 para Android")
+s("selector_badge", "RB1 + RB2", "RB1 + RB2", "RB1 + RB2")
+s("selector_open", "Open", "Abrir", "Abrir")
+s("selector_hint", "◀ ▶ Select · Ⓐ Open · Touch or Controller", "◀ ▶ Selecionar · Ⓐ Abrir · Toque ou Controle", "◀ ▶ Seleccionar · Ⓐ Abrir · Táctil o Mando")
+s("rb1_card_sub", "2009 · Xbox 360 USA · Title 4E4D0803", "2009 · Xbox 360 USA · Título 4E4D0803", "2009 · Xbox 360 USA · Título 4E4D0803")
+s("rb2_card_sub", "2010 · Xbox 360 USA Rev 1 · Title 4E4D0826", "2010 · Xbox 360 USA Rev 1 · Título 4E4D0826", "2010 · Xbox 360 USA Rev 1 · Título 4E4D0826")
+s("rb1_card_desc", "Original Dragon Battle Collection, isolated saves, ZeroFG 1.3 and local multiplayer.", "Dragon Battle Collection original, saves isolados, ZeroFG 1.3 e multiplayer local.", "Dragon Battle Collection original, partidas aisladas, ZeroFG 1.3 y multijugador local.")
+s("rb2_card_desc", "Galaxy Mode, Tag Team, Mods, ZeroFG 1.3, Renut Vulkan and local multiplayer.", "Galaxy Mode, Tag Team, Mods, ZeroFG 1.3, Renut Vulkan e multiplayer local.", "Galaxy Mode, Tag Team, Mods, ZeroFG 1.3, Renut Vulkan y multijugador local.")
+s("switch_game", "Switch game", "Trocar jogo", "Cambiar juego")
+s("game_title_rb1", "Dragon Ball: Raging Blast", "Dragon Ball: Raging Blast", "Dragon Ball: Raging Blast")
+s("header_subtitle_rb1", "Raging Blast 1 · native Android port", "Raging Blast 1 · port nativo para Android", "Raging Blast 1 · port nativo para Android")
+s("files_subtitle_rb1", "Xbox 360 · USA · 4E4D0803", "Xbox 360 · USA · 4E4D0803", "Xbox 360 · USA · 4E4D0803")
+s("files_help_rb1", "Pick the .iso of your own Raging Blast 1 disc (Xbox 360, USA). The app checks and extracts it to its own folder; nothing is uploaded.",
+  "Escolha a .iso do seu próprio disco do Raging Blast 1 (Xbox 360, USA). O app verifica e extrai em uma pasta separada; nada é enviado para a internet.",
+  "Elige la .iso de tu propio disco de Raging Blast 1 (Xbox 360, USA). La app la comprueba y la extrae en una carpeta separada; no se sube nada.")
+s("files_unverified_note", "Imported as custom/unverified ISO (modded, translated or alternate dump).", "Importada como ISO não verificada/modificada (tradução, mod ou dump alternativo).", "Importada como ISO no verificada/modificada (traducción, mod o volcado alternativo).")
+s("busy_verify", "Checking ISO…", "Verificando ISO…", "Comprobando ISO…")
+s("iso_warn_wrong_game_title", "Different game detected", "Outro jogo detectado", "Otro juego detectado")
+s("iso_warn_wrong_game_body", "This ISO appears to be %1$s, but you are importing into %2$s.", "Esta ISO parece ser de %1$s, mas você está importando no slot de %2$s.", "Esta ISO parece ser de %1$s, pero estás importando en el espacio de %2$s.")
+s("iso_warn_rev0_title", "Raging Blast 2 Rev 0 (v1.0) detected", "Raging Blast 2 Rev 0 (v1.0) detectada", "Raging Blast 2 Rev 0 (v1.0) detectada")
+s("iso_warn_rev0_body", "This is the original USA Rev 0 (v1.0) release. The recommended base is USA Rev 1 (v1.1). Running Rev 0 may cause key or compatibility mismatches.", "Esta é a versão original USA Rev 0 (v1.0). A base recomendada é a USA Rev 1 (v1.1). Usar a Rev 0 pode causar incompatibilidade de chave ou execução.", "Esta es la versión original USA Rev 0 (v1.0). La base recomendada es USA Rev 1 (v1.1). Usar Rev 0 puede causar incompatibilidades.")
+s("iso_warn_variant_title", "Unverified ISO / variant", "ISO não verificada / variante", "ISO no verificada / variante")
+s("iso_warn_variant_body", "Expected the standard USA dump for %1$s, found Title ID %2$s (SHA-256 %3$s…). This may be a translated, modded or different-region dump.", "Era esperado o dump USA padrão de %1$s, mas foi encontrado Title ID %2$s (SHA-256 %3$s…). Pode ser uma ISO traduzida, modificada ou de outra região.", "Se esperaba el volcado USA estándar de %1$s, pero se encontró Title ID %2$s (SHA-256 %3$s…). Puede ser una ISO traducida, modificada o de otra región.")
+s("iso_warn_nonblocking_note", "You can still proceed if you know this dump is valid (for example, a translation or mod).", "Você ainda pode prosseguir se souber que este dump é válido (por exemplo, uma tradução ou mod).", "Aún puedes continuar si sabes que este volcado es válido (por ejemplo, una traducción o mod).")
+s("iso_continue_anyway", "Continue anyway", "Continuar mesmo assim", "Continuar de todos modos")
+
+# Mods & RB2 offline extras
+s("tab_mods", "Mods", "Mods", "Mods")
+s("more_mods_sub", "Offline mod packages (.rb2mod / .zip) and extras", "Pacotes de mods offline (.rb2mod / .zip) e extras", "Paquetes de mods offline (.rb2mod / .zip) y extras")
+s("mods_title", "Mods (Offline)", "Mods (Offline)", "Mods (Offline)")
+s("mods_sub_rb1", "Isolated in files/mods_rb1 — never alters original disc files", "Isolados em files/mods_rb1 — nunca altera os arquivos do disco", "Aislados en files/mods_rb1 — nunca altera los archivos del disco")
+s("mods_sub_rb2", "Supports .rb2mod and .zip overrides in files/mods_rb2", "Suporta pacotes .rb2mod e overrides .zip em files/mods_rb2", "Admite paquetes .rb2mod y reemplazos .zip en files/mods_rb2")
+s("mods_enable_master", "Enable mods", "Ativar mods", "Activar mods")
+s("mods_enable_master_short", "Load enabled mods when starting this game.", "Carrega os mods ativados ao iniciar este jogo.", "Carga los mods activados al iniciar este juego.")
+s("mods_enable_master_long", "Mods are loaded from a separate folder without modifying the extracted ISO files. Turn this off at any time to run the clean original game.", "Os mods são carregados de uma pasta separada sem alterar os arquivos extraídos da ISO. Desative a qualquer momento para rodar o jogo limpo.", "Los mods se cargan desde una carpeta separada sin modificar los archivos extraídos de la ISO. Desactívalo en cualquier momento para jugar la versión limpia.")
+s("mods_import_btn", "Import mod (.rb2mod / .zip)", "Importar mod (.rb2mod / .zip)", "Importar mod (.rb2mod / .zip)")
+s("mods_empty", "No mods installed for this game yet. Import a .rb2mod or .zip override archive.", "Nenhum mod instalado para este jogo ainda. Importe um arquivo .rb2mod ou .zip.", "Aún no hay mods instalados para este juego. Importa un archivo .rb2mod o .zip.")
+s("mods_conflict", "Conflicts with: %1$s", "Conflito com: %1$s", "Conflicto con: %1$s")
+s("busy_mod", "Importing mod…", "Importando mod…", "Importando mod…")
+s("msg_mod_added", "Mod installed: %1$s", "Mod instalado: %1$s", "Mod instalado: %1$s")
+s("msg_mod_deleted", "Mod removed.", "Mod removido.", "Mod eliminado.")
+s("mod_err_sealed", "Encrypted/sealed PC-only .rb2mod packages are not supported on Android.", "Pacotes .rb2mod criptografados (sealed) exclusivos do PC não são suportados no Android.", "Los paquetes .rb2mod cifrados (sealed) exclusivos de PC no son compatibles con Android.")
+s("mod_err_empty", "No loadable mod assets (.zpak, .pak, .afs, rb2mod.json) found in this file.", "Nenhum arquivo de mod carregável (.zpak, .pak, .afs, rb2mod.json) encontrado.", "No se encontraron archivos de mod cargables (.zpak, .pak, .afs, rb2mod.json).")
+s("mod_err_unsafe", "This archive contains blocked executable files or invalid paths.", "Este arquivo contém executáveis bloqueados ou caminhos inválidos.", "Este archivo contiene ejecutables bloqueados o rutas inválidas.")
+s("mod_err_io", "Could not import this mod archive.", "Não foi possível importar este pacote de mod.", "No se pudo importar este paquete de mod.")
+s("rb2_extras_title", "Raging Blast 2 Extras", "Extras do Raging Blast 2", "Extras de Raging Blast 2")
+s("rb2_extras_sub", "Offline gameplay and Tag Team improvements", "Melhorias offline de gameplay e Tag Team", "Mejoras offline de jugabilidad y Tag Team")
+s("rb2_tag_team", "Tag Team & Team Battle enhancements", "Melhorias de Tag Team e Batalha em Equipe", "Mejoras de Tag Team y Batalla en Equipo")
+s("rb2_tag_team_short", "Keeps team member switches, HUD portraits and battle menus responsive with mods.", "Mantém trocas de equipe, retratos do HUD e menus de batalha estáveis com mods.", "Mantiene cambios de equipo, retratos del HUD y menús de batalla estables con mods.")
+s("rb2_tag_team_long", "Applies offline quality-of-life fixes adapted from the PC port for Team Battle / Tag Team mode (safe member swap after transformations, portrait sync and battle menu labels).", "Aplica correções offline de qualidade de vida adaptadas do port PC para o modo Team Battle / Tag Team (troca segura após transformações, sincronização de retratos e rótulos de menu).", "Aplica mejoras offline de calidad de vida adaptadas del port de PC para el modo Team Battle / Tag Team.")
+
+# ZeroFG v1.3.0
+s("gfx_zerofg", "ZeroFG v1.3.0 (Frame Generation)", "ZeroFG v1.3.0 (Geração de Quadros)", "ZeroFG v1.3.0 (Generación de Fotogramas)")
+s("gfx_zerofg_short", "Optical-flow frame generation with HUD protection (Off / ReallyZero / Zero).", "Geração de quadros por fluxo óptico com proteção de HUD (Desligado / ReallyZero / Zero).", "Generación de fotogramas por flujo óptico con protección de HUD (Apagado / ReallyZero / Zero).")
+s("gfx_zerofg_long", "ZeroFG v1.3.0 generates intermediate frames using optical flow (HUD S.H.I.E.L.D., Motion R.A.N.G.E., Clean S.C.O.U.T.).\n\nOff: native rendering with zero overhead.\nReallyZero: fast economy engine, ideal for Mali and mid-range Adreno.\nZero: highest quality layered optical-flow engine for fast GPUs (Adreno 830 with preemption guard).",
+  "O ZeroFG v1.3.0 gera quadros intermediários por fluxo óptico (HUD S.H.I.E.L.D., Motion R.A.N.G.E., Clean S.C.O.U.T.).\n\nDesligado: renderização nativa sem custo extra.\nReallyZero: motor rápido e leve, ideal para Mali e Adreno intermediários.\nZero: motor de máxima qualidade por camadas para GPUs fortes (Adreno 830 com guarda de preempção).",
+  "ZeroFG v1.3.0 genera fotogramas intermedios mediante flujo óptico (HUD S.H.I.E.L.D., Motion R.A.N.G.E., Clean S.C.O.U.T.).\n\nApagado: renderizado nativo sin costo extra.\nReallyZero: motor rápido ideal para Mali y Adreno intermedios.\nZero: motor de máxima calidad por capas para GPUs potentes.")
+s("gfx_zerofg_fast_note", "fast", "rápido", "rápido")
+s("gfx_zerofg_quality_note", "quality", "qualidade", "calidad")
+
+# Game Rumble (Issues #9 / #11) & Independent Local Multiplayer
+s("ctl_game_rumble", "In-game vibration (rumble)", "Vibração do jogo (rumble)", "Vibración del juego (rumble)")
+s("ctl_game_rumble_short", "Vibrate on attacks and hits during fights.", "Vibra ao acertar ou receber golpes nas lutas.", "Vibra al golpear o recibir impactos en los combates.")
+s("ctl_game_rumble_long", "Controls the game's own XInput rumble feedback when landing or taking attacks. Turn this off to disable combat vibration completely without affecting touch button feedback.", "Controla a vibração XInput enviada pelo jogo ao acertar ou sofrer golpes. Desative aqui para desligar totalmente a vibração do combate sem afetar o retorno dos botões na tela.", "Controla la vibración XInput del juego al dar o recibir golpes. Desactívala aquí para quitar la vibración del combate.")
+s("ctl_local_mp_title", "Local Multiplayer (Offline P1 vs P2)", "Multiplayer Local (Offline P1 vs P2)", "Multijugador Local (Offline P1 vs P2)")
+s("ctl_local_mp_sub", "Independent per game · no internet or servers", "Independente por jogo · sem internet nem servidores", "Independiente por juego · sin internet ni servidores")
+s("ctl_local_mp_mode", "Player 1 / Player 2 ports", "Portas Jogador 1 / Jogador 2", "Puertos Jugador 1 / Jugador 2")
+s("ctl_local_mp_short", "Assign independent controllers for local 2-player versus matches.", "Atribui controles independentes para partidas locais de 2 jogadores.", "Asigna mandos independientes para partidas locales de 2 jugadores.")
+s("ctl_local_mp_long", "Off: single-player (physical controller and touch both control Player 1).\n\n2 Controllers: first USB/Bluetooth gamepad is Player 1, second gamepad is Player 2.\n\nPad + Touch: play 1P vs 2P locally with one physical controller and the on-screen touch controls independently.",
+  "Desligado: um jogador (controle físico e toque controlam o Jogador 1).\n\n2 Controles: o primeiro controle USB/Bluetooth é o Jogador 1 e o segundo é o Jogador 2.\n\nControle + Toque: jogue 1P vs 2P localmente com um controle físico e os controles na tela de forma independente.",
+  "Apagado: un jugador (mando físico y táctil controlan al Jugador 1).\n\n2 Mandos: el primer mando USB/Bluetooth es el Jugador 1 y el segundo el Jugador 2.\n\nMando + Táctil: juega 1P vs 2P localmente con un mando físico y los controles táctiles de forma independiente.")
+s("ctl_local_mp_two_pads", "2 Controllers", "2 Controles", "2 Mandos")
+s("ctl_local_mp_pad_touch", "Pad + Touch", "Controle + Toque", "Mando + Táctil")
+s("ctl_local_mp_swap", "Assign Touch to Player 2", "Atribuir Toque ao Jogador 2", "Asignar Táctil al Jugador 2")
+s("ctl_local_mp_swap_short", "Off: Touch = P1, Physical Pad = P2. On: Physical Pad = P1, Touch = P2.", "Desligado: Toque = P1, Controle Físico = P2. Ligado: Controle Físico = P1, Toque = P2.", "Apagado: Táctil = P1, Mando Físico = P2. Activado: Mando Físico = P1, Táctil = P2.")
+
 def esc(t):
     t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     t = t.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"').replace("\n", "\\n")

@@ -7,16 +7,13 @@ import android.os.Vibrator;
 import android.os.VibratorManager;
 
 /**
- * DBZ3-Android / Dragon Burst: vibracao do jogo (rumble) no motor do aparelho.
- *
- * O SDL so faz rumble em comandos que tenham vibrador proprio. O comando
- * embutido de handhelds (Odin, Retroid) e os comandos Bluetooth sem motor nao
- * tem, por isso a vibracao do jogo nao chegava a lado nenhum. O comando virtual
- * dos controles por toque (DragonBlastPad) anuncia rumble e fica sempre ligado ao
- * mesmo jogador; o rumble que o jogo manda para ele vai para o vibrador do
- * aparelho. Os outros pedidos seguem para o tratador original do SDL.
+ * In-game vibration (rumble) handler for both the device motor (via DragonBlastPad) and physical
+ * controllers. Respects the per-game "game_rumble" option (GitHub Issues #9 / #11) live.
  */
-final class DragonBlastHaptics extends SDLHapticHandler {
+public final class DragonBlastHaptics extends SDLHapticHandler {
+    private static volatile boolean sRumbleEnabled = true;
+    private static volatile DragonBlastHaptics sInstance;
+
     private final SDLHapticHandler mBase;
     private final Vibrator mVibrator;
 
@@ -30,25 +27,42 @@ final class DragonBlastHaptics extends SDLHapticHandler {
             v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
         }
         mVibrator = (v != null && v.hasVibrator()) ? v : null;
+        String prefsName = com.dfdx047.dragonblast.data.GameTitle.activePrefsName(context);
+        sRumbleEnabled = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).getBoolean("game_rumble", true);
     }
 
-    /** Instala por cima do tratador do SDL (depois do SDLControllerManager.initialize). */
+    /** Live toggle from the in-game menu or launcher. */
+    public static void setEnabled(boolean enabled) {
+        sRumbleEnabled = enabled;
+        DragonBlastHaptics inst = sInstance;
+        if (!enabled && inst != null && inst.mVibrator != null) {
+            try {
+                inst.mVibrator.cancel();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     static synchronized void install(Context context) {
         if (SDLControllerManager.mHapticHandler instanceof DragonBlastHaptics) {
+            String prefsName = com.dfdx047.dragonblast.data.GameTitle.activePrefsName(context);
+            setEnabled(context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).getBoolean("game_rumble", true));
             return;
         }
         SDLHapticHandler base = SDLControllerManager.mHapticHandler;
         if (base == null) {
             base = Build.VERSION.SDK_INT >= 31 ? new SDLHapticHandler_API31() : new SDLHapticHandler_API26();
         }
-        SDLControllerManager.mHapticHandler = new DragonBlastHaptics(base, context.getApplicationContext());
+        DragonBlastHaptics h = new DragonBlastHaptics(base, context.getApplicationContext());
+        sInstance = h;
+        SDLControllerManager.mHapticHandler = h;
     }
 
     private void vibrate(float intensity, int length) {
         if (mVibrator == null) {
             return;
         }
-        if (intensity <= 0.01f || length <= 0) {
+        if (!sRumbleEnabled || intensity <= 0.01f || length <= 0) {
             mVibrator.cancel();
             return;
         }
@@ -61,6 +75,10 @@ final class DragonBlastHaptics extends SDLHapticHandler {
 
     @Override
     void run(int device_id, float intensity, int length) {
+        if (!sRumbleEnabled) {
+            stop(device_id);
+            return;
+        }
         if (device_id == DragonBlastPad.DEVICE_ID) {
             vibrate(intensity, length);
         } else {
@@ -70,6 +88,10 @@ final class DragonBlastHaptics extends SDLHapticHandler {
 
     @Override
     void rumble(int device_id, float low_frequency_intensity, float high_frequency_intensity, int length) {
+        if (!sRumbleEnabled) {
+            stop(device_id);
+            return;
+        }
         if (device_id == DragonBlastPad.DEVICE_ID) {
             vibrate(Math.max(low_frequency_intensity, high_frequency_intensity), length);
         } else {

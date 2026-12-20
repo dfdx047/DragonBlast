@@ -31,17 +31,19 @@ object Diagnostics {
         val gpu = GpuInfo.get(context)
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
-        val install = InstallState.scan()
+        val active = GameTitle.active(context)
+        val install = InstallState.scan(active)
         return buildString {
             appendLine("Dragon Blast ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})${if (BuildConfig.UI_ONLY) " launcher-only" else ""}")
+            appendLine("Title: ${active.name} (${active.titleId})")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
             appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine("SoC: ${GpuInfo.socName()}")
             appendLine("GPU: ${gpu.renderer} | ${gpu.glVersion}")
             appendLine("Vulkan: ${gpu.vulkanVersion}")
             appendLine("RAM: ${mem.totalMem / (1024 * 1024)} MB")
-            appendLine("Engine: ${if (Engine.available(context)) "yes" else "no"}")
-            appendLine("Game: installed=${install.installed} xex=${install.xexOk} packs=${install.packsOk} files=${install.fileCount} size=${install.sizeBytes}")
+            appendLine("Engine: rb1=${GameLib.inApk(context, GameTitle.RB1)} rb2=${GameLib.inApk(context, GameTitle.RB2)}")
+            appendLine("Game(${active.id}): installed=${install.installed} xex=${install.xexOk} packs=${install.packsOk} files=${install.fileCount} size=${install.sizeBytes}")
             appendLine("Driver choice: ${DriverStore.choice(context)} active=${DriverStore.activeName(context) ?: "-"} last=${DriverStore.lastUsed().ifBlank { "-" }}")
             appendLine("Settings: $settings")
         }
@@ -49,8 +51,9 @@ object Diagnostics {
 
     /** Zips logs/, perf/, the device report and this app's logcat into the cache and returns a share intent. */
     fun exportLogs(context: Context, settings: Settings): Intent {
+        val active = GameTitle.active(context)
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
-        val out = File(context.cacheDir, "logs/DragonBlast-logs-$stamp.zip")
+        val out = File(context.cacheDir, "logs/DragonBlast-${active.id}-logs-$stamp.zip")
         out.parentFile?.deleteRecursively()
         out.parentFile?.mkdirs()
         ZipOutputStream(out.outputStream().buffered()).use { zip ->
@@ -60,7 +63,7 @@ object Diagnostics {
                 zip.closeEntry()
             }
             add("device.txt", deviceReport(context, settings).toByteArray())
-            for (dir in listOf(AppPaths.logs, AppPaths.perf)) {
+            for (dir in listOf(AppPaths.logs(active), AppPaths.perf(active))) {
                 dir.walkTopDown().filter { it.isFile && it.length() < 64L shl 20 }.forEach { f ->
                     add("${dir.name}/${f.relativeTo(dir).path}", f.readBytes())
                 }
@@ -75,14 +78,14 @@ object Diagnostics {
         return Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Dragon Blast logs $stamp")
+            putExtra(Intent.EXTRA_SUBJECT, "Dragon Blast (${active.name}) logs $stamp")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
 
-    /** The last lines of the game's log (logs/rb2.log), for the Debug tab. */
-    fun logTail(lines: Int = 60): String {
-        val f = File(AppPaths.logs, "rb2.log")
+    /** The last lines of the active game's log, for the Debug tab. */
+    fun logTail(title: GameTitle = GameTitle.RB2, lines: Int = 60): String {
+        val f = File(AppPaths.logs(title), title.logFileName)
         if (!f.isFile) return ""
         return runCatching { f.readLines().takeLast(lines).joinToString("\n") }.getOrDefault("")
     }
