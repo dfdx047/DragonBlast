@@ -31,6 +31,9 @@ nxeart
 
 # Dragon Blast: build outputs, lab files and test captures stay in build/ (ignored)
 /build/
+/external/refs/
+/APK/
+/dumps/
 /android/.kotlin/
 /android/keystore.properties
 *.keystore
