@@ -11,6 +11,7 @@
 #include <rex/perf/counter.h>
 #include <rex/rex_app.h>
 #include "mod_overlay.h"
+#include "local_mp_input.h"
 
 // Dragon Blast: the Renut (swordman_renderer = renut), android/native/src/renut/rb2_renut_app.h.
 #if defined(DB_RENUT)
@@ -55,6 +56,7 @@ class Rb2App : public rex::ReXApp {
   void OnPostSetup() override {
     if (runtime()) {
       dragonblast::mods::InstallOverlay(*runtime(), game_data_root());
+      dragonblast::input::InstallLocalMultiplayer(*runtime());
     }
     std::string csv_path = REXCVAR_QUERY(std::string, perf_log_csv);
     if (!csv_path.empty()) {

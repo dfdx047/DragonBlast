@@ -19,6 +19,7 @@ import com.dfdx047.dragonblast.controls.GameActions
 import com.dfdx047.dragonblast.controls.LayoutKind
 import com.dfdx047.dragonblast.controls.PadInput
 import com.dfdx047.dragonblast.data.AppPaths
+import com.dfdx047.dragonblast.data.LocalMpMode
 import com.dfdx047.dragonblast.data.Settings
 import com.dfdx047.dragonblast.data.SettingsStore
 import com.dfdx047.dragonblast.data.TouchMode
@@ -109,7 +110,7 @@ class TouchOverlay(private val activity: Activity, private val parent: ViewGroup
         view = v
         v.layout = currentLayout()
         parent.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        autoShown = !physicalPadConnected()
+        autoShown = settings.localMpMode == LocalMpMode.PAD_PLUS_TOUCH || !physicalPadConnected()
         (activity.getSystemService(Activity.INPUT_SERVICE) as InputManager).registerInputDeviceListener(this, main)
         // The virtual pad is attached once SDL is up (its JNI needs the native side).
         main.postDelayed(attachRunnable, 2500)
@@ -173,6 +174,9 @@ class TouchOverlay(private val activity: Activity, private val parent: ViewGroup
 
     /** A real pad button or a deliberate stick move hides the controls in automatic mode. */
     fun onPhysicalInput(event: InputEvent) {
+        // In Local Multiplayer Pad+Touch mode, touch and physical pad are independent players (P1 vs P2):
+        // never hide the touch player's controls when the physical pad player presses buttons!
+        if (settings.localMpMode == LocalMpMode.PAD_PLUS_TOUCH) return
         if (settings.touchMode != TouchMode.AUTO || !autoShown) return
         val dev = event.device ?: return
         if (dev.isVirtual) return
@@ -208,17 +212,20 @@ class TouchOverlay(private val activity: Activity, private val parent: ViewGroup
 
     private fun updateVisibility() {
         val v = view ?: return
-        val show = !sideMenuOpen && when (settings.touchMode) {
+        val forcePadTouch = settings.localMpMode == LocalMpMode.PAD_PLUS_TOUCH
+        val show = !sideMenuOpen && (forcePadTouch || when (settings.touchMode) {
             TouchMode.ALWAYS -> true
             TouchMode.OFF -> false
             TouchMode.AUTO -> autoShown
-        }
+        })
         if (!show) v.releaseAll()
         v.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     override fun onInputDeviceAdded(deviceId: Int) {
-        if (settings.touchMode == TouchMode.AUTO && physicalPadConnected()) autoShown = false
+        if (settings.localMpMode != LocalMpMode.PAD_PLUS_TOUCH &&
+            settings.touchMode == TouchMode.AUTO && physicalPadConnected()
+        ) autoShown = false
         updateVisibility()
     }
 

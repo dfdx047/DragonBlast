@@ -117,6 +117,7 @@ add_library(main SHARED
     src/android_main.cpp
     src/rb2_android_app.cpp
     src/mod_overlay.cpp
+    src/local_mp_input.cpp
     src/thread_affinity.cpp
     src/display_vsync.cpp
     src/live_settings.cpp
@@ -182,6 +183,7 @@ if(EXISTS "${THPS_RB1_GEN_DIR}/sources.cmake")
         src/android_main.cpp
         src/rb1_android_app.cpp
         src/mod_overlay.cpp
+        src/local_mp_input.cpp
         src/thread_affinity.cpp
         src/display_vsync.cpp
         src/live_settings.cpp

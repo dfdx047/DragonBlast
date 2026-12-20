@@ -61,6 +61,18 @@ if(TARGET o1heap AND NOT TARGET rex::o1heap)
     add_library(rex::o1heap ALIAS o1heap)
 endif()
 
+# ZeroFG v1.3.0 (Apache-2.0): optical-flow frame generation (HUD S.H.I.E.L.D., Motion R.A.N.G.E., Clean S.C.O.U.T.).
+set(SM_HAS_ZEROFG 0)
+if(EXISTS "${SM_ROOT}/third_party/zerofg/CMakeLists.txt")
+    set(ZEROFG_PREBUILT_SHADERS "ON" CACHE STRING "" FORCE)
+    set(ZEROFG_VULKAN_HEADERS_DIR "${THPS_SDK}/thirdparty/vulkan-headers/include" CACHE PATH "" FORCE)
+    if(NOT TARGET zerofg)
+        add_subdirectory("${SM_ROOT}/third_party/zerofg" "${CMAKE_BINARY_DIR}/zerofg")
+    endif()
+    set(SM_HAS_ZEROFG 1)
+    message(STATUS "ZeroFG v1.3.0: on (prebuilt SPIR-V)")
+endif()
+
 add_library(mgr_renut_gpu OBJECT
     # O dispositivo, o frame e a thread de render.
     "${RENUT_GPU_DIR}/backend/backend.cpp"
@@ -138,9 +150,12 @@ target_include_directories(mgr_renut_gpu PRIVATE
     "${SM_GLUE_DIR}"
     "${THPS_SDK}/thirdparty/imgui"
     "${CMAKE_BINARY_DIR}/rexglue-sdk/include")
-target_compile_definitions(mgr_renut_gpu PRIVATE MGR_RENUT_RENDERER=1 SA2_RENUT_RENDERER=1 RENUT_RECOMP)
+target_compile_definitions(mgr_renut_gpu PRIVATE MGR_RENUT_RENDERER=1 SA2_RENUT_RENDERER=1 RENUT_RECOMP SM_HAS_ZEROFG=${SM_HAS_ZEROFG})
 target_compile_options(mgr_renut_gpu PRIVATE -march=${THPS_MARCH} -ffp-contract=off -fno-strict-aliasing)
 target_link_libraries(mgr_renut_gpu PRIVATE rex::runtime plume renut_zstd renut_smolv renut_xxhash rex::o1heap)
+if(SM_HAS_ZEROFG)
+    target_link_libraries(mgr_renut_gpu PRIVATE zerofg::zerofg)
+endif()
 
 # Liga o Renut ao libgame.so (<alvo>) e diz ao codigo do jogo que ele existe (DB_RENUT).
 function(db_renut_setup TARGET)
@@ -173,9 +188,12 @@ if(EXISTS "${SM_RENUT_RB1_OUT}/shader_cache.cpp")
         "${SM_GLUE_DIR}"
         "${THPS_SDK}/thirdparty/imgui"
         "${CMAKE_BINARY_DIR}/rexglue-sdk/include")
-    target_compile_definitions(mgr_renut_gpu_rb1 PRIVATE DB_GAME_RB1=1 MGR_RENUT_RENDERER=1 SA2_RENUT_RENDERER=1 RENUT_RECOMP)
+    target_compile_definitions(mgr_renut_gpu_rb1 PRIVATE DB_GAME_RB1=1 MGR_RENUT_RENDERER=1 SA2_RENUT_RENDERER=1 RENUT_RECOMP SM_HAS_ZEROFG=${SM_HAS_ZEROFG})
     target_compile_options(mgr_renut_gpu_rb1 PRIVATE -march=${THPS_MARCH} -ffp-contract=off -fno-strict-aliasing)
     target_link_libraries(mgr_renut_gpu_rb1 PRIVATE rex::runtime plume renut_zstd renut_smolv renut_xxhash rex::o1heap)
+    if(SM_HAS_ZEROFG)
+        target_link_libraries(mgr_renut_gpu_rb1 PRIVATE zerofg::zerofg)
+    endif()
 
     function(db_renut_setup_rb1 TARGET)
         target_link_libraries(${TARGET} PRIVATE mgr_renut_gpu_rb1)

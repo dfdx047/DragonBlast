@@ -71,6 +71,7 @@ import com.dfdx047.dragonblast.data.ButtonStyle
 import com.dfdx047.dragonblast.data.ControlScheme
 import com.dfdx047.dragonblast.data.FpsMode
 import com.dfdx047.dragonblast.data.Haptics
+import com.dfdx047.dragonblast.data.LocalMpMode
 import com.dfdx047.dragonblast.data.Orientation
 import com.dfdx047.dragonblast.data.Settings
 import com.dfdx047.dragonblast.data.Renderer
@@ -91,6 +92,7 @@ interface GameMenuHost {
     /** The menu opened / closed: pause the game (Xbox Guide), hide the touch controls. */
     fun menuShown(open: Boolean)
     fun fpsModeChanged(mode: Int)
+    fun zeroFgModeChanged(mode: String)
     fun orientationChanged(key: String)
     fun restartGame()
     fun exitToLauncher()
@@ -373,6 +375,18 @@ class MenuModel(
                 host.setCvar("present_effect_live", u.code.toString())
             },
         ) + listOfNotNull(
+            // ZeroFG v1.3.0 optical-flow frame generation (live hot-reload for RB1 and RB2 on Renut).
+            if (!renut) null
+            else MChoice(
+                s(R.string.gfx_zerofg), s(R.string.gfx_zerofg_short),
+                listOf(s(R.string.off), "ReallyZero (" + s(R.string.gfx_zerofg_fast_note) + ")", "Zero (" + s(R.string.gfx_zerofg_quality_note) + ")"),
+                st.zeroFgMode.ordinal,
+            ) { i ->
+                val z = ZeroFgMode.entries[i]
+                update { it.copy(zeroFgMode = z) }
+                host.setCvar("swordman_zerofg_mode", z.key)
+                host.zeroFgModeChanged(z.key)
+            },
             // 120 FPS only on displays of 100 Hz or more (LaunchConfig.highRefreshDisplay).
             if (!org.rb2recomp.android.LaunchConfig.highRefreshDisplay(activity) && st.fpsMode != FpsMode.SIXTY_FG) null
             else MChoice(
@@ -483,6 +497,19 @@ class MenuModel(
             MToggle(s(R.string.ctl_game_rumble), s(R.string.ctl_game_rumble_short), st.gameRumble) { v ->
                 update { it.copy(gameRumble = v) }
                 org.libsdl.app.DragonBlastHaptics.setEnabled(v)
+            },
+            MChoice(
+                s(R.string.ctl_local_mp_mode), s(R.string.ctl_local_mp_short),
+                listOf(s(R.string.off), s(R.string.ctl_local_mp_two_pads), s(R.string.ctl_local_mp_pad_touch)),
+                st.localMpMode.ordinal,
+            ) { i ->
+                val mp = LocalMpMode.entries[i]
+                touchChanged { it.copy(localMpMode = mp) }
+                host.setCvar("db_local_mp_mode", mp.key)
+            },
+            MToggle(s(R.string.ctl_local_mp_swap), s(R.string.ctl_local_mp_swap_short), st.localMpTouchIsP2) { v ->
+                update { it.copy(localMpTouchIsP2 = v) }
+                host.setCvar("db_local_mp_touch_p2", v.toString())
             },
             MAction(s(R.string.ctl_edit), s(R.string.menu_edit_help), s(R.string.menu_open)) {
                 host.openControlsEditor(touch?.isFightLayout == false)

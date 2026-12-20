@@ -523,6 +523,13 @@ public final class LaunchConfig {
         if (activeGame == com.dfdx047.dragonblast.data.GameTitle.RB2) {
             defaults.add("--rb2_tag_team_enhanced=" + opts.getBoolean("tag_team_enhanced", false));
         }
+        // Phase 5: ZeroFG v1.3.0 (off / reallyzero / zero) and Local Multiplayer (off / two_pads / pad_touch).
+        String zfg = zeroFgMode(context);
+        defaults.add("--swordman_zerofg_mode=" + zfg);
+        String mpMode = opts.getString("local_mp_mode", "off");
+        if (!"two_pads".equals(mpMode) && !"pad_touch".equals(mpMode)) mpMode = "off";
+        defaults.add("--db_local_mp_mode=" + mpMode);
+        defaults.add("--db_local_mp_touch_p2=" + opts.getBoolean("local_mp_touch_p2", false));
         if (opts.getBoolean("verbose_log", false)) {
             defaults.add("--log_level=debug");
         }

@@ -256,7 +256,13 @@ public class GameActivity extends SDLActivity {
 
         @Override
         public void fpsModeChanged(int mode) {
-            requestDisplayRate(mode == 3);
+            requestDisplayRate(mode == 3 || !"off".equals(LaunchConfig.zeroFgMode(GameActivity.this)));
+            getWindow().getDecorView().postDelayed(GameActivity.this::hideSystemBars, 800);
+        }
+
+        @Override
+        public void zeroFgModeChanged(String mode) {
+            requestDisplayRate(LaunchConfig.fpsMode(GameActivity.this) == 3 || !"off".equals(mode));
             getWindow().getDecorView().postDelayed(GameActivity.this::hideSystemBars, 800);
         }
 
@@ -536,6 +542,7 @@ public class GameActivity extends SDLActivity {
             menu.refresh();
         }
         requestDisplayRate(LaunchConfig.fpsMode(this) == 3
+                || !"off".equals(LaunchConfig.zeroFgMode(this))
                 || new java.io.File(LaunchConfig.root(this), "highrefresh.txt").exists());
         // A display mode switch can bring the system bars back: hide them again once it settled.
         getWindow().getDecorView().postDelayed(this::hideSystemBars, 800);
