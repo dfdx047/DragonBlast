@@ -21,13 +21,24 @@ object AppPaths {
         private set
     lateinit var internal: File
         private set
+    private var allRoots: List<File> = emptyList()
 
     fun init(context: Context) {
-        root = context.getExternalFilesDir(null) ?: context.filesDir
+        val ext = context.getExternalFilesDirs(null)?.filterNotNull().orEmpty()
+        allRoots = if (ext.isNotEmpty()) ext else listOf(context.filesDir)
+        root = allRoots.first()
         internal = context.filesDir
     }
 
-    fun game(title: GameTitle = GameTitle.RB2) = File(root, title.gameDirName)
+    fun game(title: GameTitle = GameTitle.RB2): File {
+        val primary = File(root, title.gameDirName)
+        if (File(primary, "default.xex").isFile) return primary
+        for (alt in allRoots.drop(1)) {
+            val cand = File(alt, title.gameDirName)
+            if (File(cand, "default.xex").isFile) return cand
+        }
+        return primary
+    }
     fun saves(title: GameTitle = GameTitle.RB2) = File(root, title.savesDirName)
     fun cache(title: GameTitle = GameTitle.RB2) = File(root, title.cacheDirName)
     fun logs(title: GameTitle = GameTitle.RB2) = File(root, title.logsDirName)

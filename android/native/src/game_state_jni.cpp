@@ -61,6 +61,10 @@ uint32_t Load(rex::memory::Memory* memory, uint32_t address) {
 // -1 = no game yet, 0 = menus, 1 = fight, 2 = fight with a menu open (the pause menu or the end-of-fight menu). Cheap: two loads, and a page check
 // once a second (the words are only read once their pages are mapped).
 int rb2_fight_state() {
+#if defined(DB_GAME_RB1)
+  // RB1 uses its own guest RAM layout; avoid reading RB2-specific globals until RB1 scene pointers are mapped.
+  return -1;
+#else
   rex::memory::Memory* memory = GuestMemory();
   if (!memory) return -1;
   static std::atomic<int64_t> checked{0};
@@ -95,6 +99,7 @@ int rb2_fight_state() {
   }
   const uint32_t pause = pause_word.load(std::memory_order_relaxed);
   return pause && Load(memory, pause) == 1 ? 2 : 1;
+#endif
 }
 
 extern "C" JNIEXPORT jint JNICALL

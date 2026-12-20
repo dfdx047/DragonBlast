@@ -185,9 +185,14 @@ int RunGame(int argc, char** argv) {
       LOGE("SDL windowed app context failed to initialise");
       return EXIT_FAILURE;
     }
-    auto creator = rex::ui::WindowedApp::GetCreator("rb2");
+#if defined(DB_GAME_RB1)
+    constexpr const char* kAppName = "rb1";
+#else
+    constexpr const char* kAppName = "rb2";
+#endif
+    auto creator = rex::ui::WindowedApp::GetCreator(kAppName);
     if (!creator) {
-      LOGE("app 'rb2' is not registered (REX_DEFINE_APP missing from libmain.so?)");
+      LOGE("app '%s' is not registered (REX_DEFINE_APP missing from libgame.so?)", kAppName);
       return EXIT_FAILURE;
     }
     std::unique_ptr<rex::ui::WindowedApp> app = creator(app_context);

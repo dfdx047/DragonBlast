@@ -81,6 +81,12 @@ if [ "${PROBE_ONLY:-0}" != 1 ]; then
   [ -n "$GAME_SO" ] || { echo "missing build output: libgame.so"; exit 1; }
   python3 "$REPO/tools/android/pack_libgame.py" "$GAME_SO" "$LLVM_STRIP" "${RB2_XEX:-$REPO/build/game/default.xex}" \
     "$ASSETS" "libgame$LIB_SUFFIX"
+  GAME_RB1_SO="$(find "$OUT" -name libgame_rb1.so -type f | head -1 || true)"
+  RB1_XEX_PATH="${RB1_XEX:-$REPO/build/game_rb1_full/default.xex}"
+  if [ -n "$GAME_RB1_SO" ] && [ -f "$RB1_XEX_PATH" ]; then
+    python3 "$REPO/tools/android/pack_libgame.py" "$GAME_RB1_SO" "$LLVM_STRIP" "$RB1_XEX_PATH" \
+      "$ASSETS" "libgame_rb1$LIB_SUFFIX"
+  fi
   stage "librexruntime*.so"
   stage "librexgpu-xenos*.so"
   # libadrenotools hooks (custom Vulkan driver support); only present when it was fetched.

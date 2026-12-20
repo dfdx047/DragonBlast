@@ -46,7 +46,18 @@ public final class LaunchConfig {
     }
 
     static File gameDataRoot(Context context) {
-        return new File(root(context), com.dfdx047.dragonblast.data.GameTitle.activeGameDirName(context));
+        String dirName = com.dfdx047.dragonblast.data.GameTitle.activeGameDirName(context);
+        File primary = new File(root(context), dirName);
+        if (new File(primary, "default.xex").isFile()) return primary;
+        File[] extDirs = context.getExternalFilesDirs(null);
+        if (extDirs != null) {
+            for (File ext : extDirs) {
+                if (ext == null) continue;
+                File cand = new File(ext, dirName);
+                if (new File(cand, "default.xex").isFile()) return cand;
+            }
+        }
+        return primary;
     }
 
     static boolean gameInstalled(Context context) {

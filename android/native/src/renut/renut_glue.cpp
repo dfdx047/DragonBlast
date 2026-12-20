@@ -102,7 +102,11 @@ extern "C" std::atomic<uint32_t> rb2_renut_cb_begin, rb2_renut_cb_end, rb2_renut
 std::atomic<uint32_t> g_rb2_draws{0}, g_rb2_indexed_draws{0}, g_rb2_slots_marked{0};
 
 namespace {
-constexpr uint32_t kRb2VBlankHandler = 0x8249AED8;
+#if defined(DB_GAME_RB1)
+constexpr uint32_t kRb2VBlankHandler = 0x82513D28;  // RB1 USA D3D VBlank handler
+#else
+constexpr uint32_t kRb2VBlankHandler = 0x8249AED8;  // RB2 USA Rev 1 D3D VBlank handler
+#endif
 std::atomic<uint64_t> g_vblanks{0};
 rex::system::object_ref<rex::system::XHostThread> g_vblank_thread;
 
@@ -178,6 +182,59 @@ void StartVBlank() {
 }
 }  // namespace
 
+#if defined(DB_GAME_RB1)
+// RB1 USA (Title ID 4E4D0803) shared Renut hooks: Swap, RunCommandBuffer caller, DrawIndexedVertices, DrawVertices.
+REX_EXTERN(__imp__sub_825144D0);
+REX_HOOK_RAW(sub_825144D0) {  // D3DDevice_Swap (RB1)
+  if (banjo::renut_gpu::Active()) {
+    StartVBlank();
+    static std::atomic<uint32_t> swaps{0};
+    const uint32_t n = swaps.fetch_add(1, std::memory_order_relaxed);
+    if (n < 3)
+      REXLOG_INFO("Renut (RB1): Swap {} device {:08X} front buffer {:08X} parameters {:08X}", n, ctx.r3.u32,
+                  ctx.r4.u32, ctx.r5.u32);
+    renut_native_sub_825144D0(ctx, base);  // counts g_sa2_game_frames
+    return;
+  }
+  __imp__sub_825144D0(ctx, base);
+}
+
+// RB1 double-buffered command buffers (0x82404340): render object at [r3+36], pairs at +328 and +368.
+REX_EXTERN(__imp__sub_82404340);
+REX_HOOK_RAW(sub_82404340) {
+  if (banjo::renut_gpu::Active()) {
+    auto* memory = rex::system::kernel_state()->memory();
+    const auto word = [memory](uint32_t va) { return memory->TranslateVirtual<uint8_t*>(va); };
+    const uint32_t object = rex::memory::load_and_swap<uint32_t>(word(ctx.r3.u32 + 36));
+    if (object) {
+      for (uint32_t pair : {328u, 368u}) {
+        const uint32_t slot = rex::memory::load_and_swap<uint32_t>(word(object + pair + 8));
+        if (slot > 1) continue;
+        uint8_t* count = word(object + pair + 12 + slot * 4);
+        if (int32_t(rex::memory::load_and_swap<uint32_t>(count)) <= 0) {
+          rex::memory::store_and_swap<uint32_t>(count, 1);
+          g_rb2_slots_marked.fetch_add(1, std::memory_order_relaxed);
+        }
+      }
+    }
+  }
+  __imp__sub_82404340(ctx, base);
+}
+
+REX_EXTERN(__imp__sub_8251CA20);
+REX_HOOK_RAW(sub_8251CA20) {  // D3DDevice_DrawIndexedVertices (RB1)
+  g_rb2_indexed_draws.fetch_add(1, std::memory_order_relaxed);
+  SA2_RENUT_YIELD_SHARED(sub_8251CA20);
+  __imp__sub_8251CA20(ctx, base);
+}
+
+REX_EXTERN(__imp__sub_8251C630);
+REX_HOOK_RAW(sub_8251C630) {  // D3DDevice_DrawVertices (RB1)
+  g_rb2_draws.fetch_add(1, std::memory_order_relaxed);
+  SA2_RENUT_YIELD_SHARED(sub_8251C630);
+  __imp__sub_8251C630(ctx, base);
+}
+#else
 // The game's Present (0x823A8888) waits for VBlanks right after its first Swap: the thread must run by then.
 REX_EXTERN(__imp__sub_8249B688);
 REX_HOOK_RAW(sub_8249B688) {  // D3DDevice_Swap (RB2; MGR sub_826B3510)
@@ -235,6 +292,7 @@ REX_HOOK_RAW(sub_824A7FF0) {  // D3DDevice_DrawVertices (RB2; MGR sub_826BC928)
   SA2_RENUT_YIELD_SHARED(sub_824A7FF0);
   __imp__sub_824A7FF0(ctx, base);
 }
+#endif
 
 // ---------------------------------------------------------------------------------------------------------------
 // What the Renut reads from their SA2 glue (app/src/cpu/sa2_enhancements.cpp, me/sa2_render_mode.cpp,

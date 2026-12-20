@@ -151,3 +151,38 @@ function(db_renut_setup TARGET)
                                "${SM_GLUE_DIR}/compat")
     target_sources(${TARGET} PRIVATE "${SM_GLUE_DIR}/renut_glue.cpp")
 endfunction()
+
+# Renut para Dragon Ball: Raging Blast 1 (DB_GAME_RB1=1, shaders em build/renut_rb1/out/shader_cache.cpp).
+set(SM_RENUT_RB1_OUT "${SM_ROOT}/build/renut_rb1/out")
+if(EXISTS "${SM_RENUT_RB1_OUT}/shader_cache.cpp")
+    get_target_property(SM_RENUT_SOURCES mgr_renut_gpu SOURCES)
+    list(REMOVE_ITEM SM_RENUT_SOURCES "${SM_RENUT_OUT}/shader_cache.cpp")
+    add_library(mgr_renut_gpu_rb1 OBJECT ${SM_RENUT_SOURCES} "${SM_RENUT_RB1_OUT}/shader_cache.cpp")
+    set_source_files_properties("${SM_RENUT_RB1_OUT}/shader_cache.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    target_include_directories(mgr_renut_gpu_rb1 BEFORE PRIVATE
+        "${RENUT_XXHASH_DIR}"
+        "${SM_GLUE_DIR}/compat")
+    target_include_directories(mgr_renut_gpu_rb1 PRIVATE
+        "${RENUT_APP_DIR}"
+        "${RENUT_APP_DIR}/src"
+        "${RENUT_APP_DIR}/src/renut_engine/sa2_compat"
+        "${RENUT_GPU_DIR}/shaders"
+        "${RENUT_XR_DIR}/XenosRecomp"
+        "${SM_RENUT_OUT}"
+        "${THPS_SDK}/src/core"
+        "${SM_GLUE_DIR}"
+        "${THPS_SDK}/thirdparty/imgui"
+        "${CMAKE_BINARY_DIR}/rexglue-sdk/include")
+    target_compile_definitions(mgr_renut_gpu_rb1 PRIVATE DB_GAME_RB1=1 MGR_RENUT_RENDERER=1 SA2_RENUT_RENDERER=1 RENUT_RECOMP)
+    target_compile_options(mgr_renut_gpu_rb1 PRIVATE -march=${THPS_MARCH} -ffp-contract=off -fno-strict-aliasing)
+    target_link_libraries(mgr_renut_gpu_rb1 PRIVATE rex::runtime plume renut_zstd renut_smolv renut_xxhash rex::o1heap)
+
+    function(db_renut_setup_rb1 TARGET)
+        target_link_libraries(${TARGET} PRIVATE mgr_renut_gpu_rb1)
+        target_compile_definitions(${TARGET} PRIVATE DB_GAME_RB1=1 DB_RENUT=1 MGR_RENUT_RENDERER=1 SA2_RENUT_RENDERER=1)
+        target_include_directories(${TARGET} PRIVATE "${RENUT_APP_DIR}" "${RENUT_APP_DIR}/src" "${SM_GLUE_DIR}"
+                                   "${SM_GLUE_DIR}/compat")
+        target_sources(${TARGET} PRIVATE "${SM_GLUE_DIR}/renut_glue.cpp")
+    endfunction()
+    message(STATUS "Renut RB1: on")
+endif()

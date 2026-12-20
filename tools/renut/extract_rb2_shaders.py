@@ -248,7 +248,8 @@ def scan_entry(job):
     return index, containers(data) if b'\x10\x2a\x11' in data else []
 
 
-REQUIRED_PACKS = ('st_pack_boot_pt_x360.afs', 'st_pack_battle_map_pt_x360.afs')
+REQUIRED_BOOT_PACK = 'st_pack_boot_pt_x360.afs'
+REQUIRED_CONTENT_PACKS = ('st_pack_battle_map_pt_x360.afs', 'st_pack_game_pt_x360.afs')
 
 
 def main():
@@ -265,9 +266,10 @@ def main():
     if not os.path.isdir(pack_dir):
         sys.exit(f'extract_rb2_shaders: {pack_dir} missing (extract the disc first)')
     packs = sorted(n for n in os.listdir(pack_dir) if n.endswith('.afs') and 'sound' not in n)
-    for need in REQUIRED_PACKS:
-        if need not in packs:
-            sys.exit(f'extract_rb2_shaders: {pack_dir}/{need} missing (it holds shaders)')
+    if REQUIRED_BOOT_PACK not in packs:
+        sys.exit(f'extract_rb2_shaders: {pack_dir}/{REQUIRED_BOOT_PACK} missing (it holds shaders)')
+    if not any(p in packs for p in REQUIRED_CONTENT_PACKS):
+        sys.exit(f'extract_rb2_shaders: missing one of {REQUIRED_CONTENT_PACKS} in {pack_dir}')
 
     found, report = [], []
     with concurrent.futures.ProcessPoolExecutor(jobs) as pool:

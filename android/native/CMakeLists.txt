@@ -161,3 +161,56 @@ target_link_options(main PRIVATE -Wl,--export-dynamic)
 
 # The GPU plugin is dlopen'd, not linked.
 add_dependencies(main rexgpu-xenos)
+
+# ---------------------------------------------------------------------------------------------
+# Dragon Ball: Raging Blast 1 (USA, 4E4D0803) -> libgame_rb1.so (encrypted into libgame_rb1*.zdat).
+# ---------------------------------------------------------------------------------------------
+set(THPS_RB1_GEN_DIR "${THPS_REPO}/android/codegen/generated-android-rb1/default" CACHE PATH
+    "Output of tools/android/codegen_rb1.sh")
+if(EXISTS "${THPS_RB1_GEN_DIR}/sources.cmake")
+    set(GENERATED_SOURCES "")
+    include("${THPS_RB1_GEN_DIR}/sources.cmake")
+    add_library(rb1_recomp_objs OBJECT ${GENERATED_SOURCES})
+    target_include_directories(rb1_recomp_objs PRIVATE "${THPS_RB1_GEN_DIR}")
+    target_link_libraries(rb1_recomp_objs PRIVATE rex::runtime thps_headers)
+    rexglue_apply_target_settings(rb1_recomp_objs)
+    target_compile_options(rb1_recomp_objs PRIVATE -march=${THPS_MARCH} -gline-tables-only -Wno-unused-variable)
+    target_precompile_headers(rb1_recomp_objs PRIVATE "${THPS_RB1_GEN_DIR}/rb1_pch.h")
+    set_target_properties(rb1_recomp_objs PROPERTIES JOB_POOL_COMPILE recomp)
+
+    add_library(main_rb1 SHARED
+        src/android_main.cpp
+        src/rb1_android_app.cpp
+        src/mod_overlay.cpp
+        src/thread_affinity.cpp
+        src/display_vsync.cpp
+        src/live_settings.cpp
+        src/game_state_jni.cpp
+        src/bt3_controls.cpp
+        src/pad_remap.cpp
+        src/custom_driver.cpp
+        "${THPS_SDK}/src/ui/rex_app.cpp"
+        $<TARGET_OBJECTS:rb1_recomp_objs>)
+    target_include_directories(main_rb1 PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${THPS_REPO}/src"
+        "${THPS_RB1_GEN_DIR}"
+        "${THPS_SDK}/include"
+        "${THPS_SDK}/src/ui")
+    target_link_libraries(main_rb1 PRIVATE rex::runtime thps_headers android log)
+    set_target_properties(main_rb1 PROPERTIES OUTPUT_NAME game_rb1)
+    target_compile_definitions(main_rb1 PRIVATE DB_GAME_RB1=1 REXGLUE_BUILD_CONFIG="$<CONFIG>")
+    target_compile_options(main_rb1 PRIVATE -march=${THPS_MARCH})
+    if(TARGET adrenotools)
+        target_link_libraries(main_rb1 PRIVATE adrenotools)
+        target_compile_definitions(main_rb1 PRIVATE THPS_HAVE_ADRENOTOOLS=1)
+        add_dependencies(main_rb1 main_hook hook_impl file_redirect_hook gsl_alloc_hook)
+    endif()
+    if(COMMAND db_renut_setup_rb1)
+        db_renut_setup_rb1(main_rb1)
+        target_include_directories(main_rb1 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/renut")
+    endif()
+    target_link_options(main_rb1 PRIVATE -Wl,--export-dynamic)
+    add_dependencies(main_rb1 rexgpu-xenos)
+    message(STATUS "RB1 target: libgame_rb1.so")
+endif()

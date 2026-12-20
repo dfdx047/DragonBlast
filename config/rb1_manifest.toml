@@ -1,0 +1,248 @@
+# Dragon Ball: Raging Blast (USA, Title ID 4E4D0803) ReXGlue codegen manifest.
+# Used by tools/android/codegen_rb1.sh (replaces REPLACE_ME with the player's extracted RB1 dir).
+
+[project]
+name = "rb1"
+sdk_version = "0.10.0"
+game_root = "REPLACE_ME"
+
+[entrypoint]
+file_path = "REPLACE_ME/default.xex"
+out_directory_path = "generated-android-rb1/default"
+includes = []
+skip_msr = true
+ctr_as_local = true
+xer_as_local = true
+cr_as_local = true
+non_argument_as_local = true
+non_volatile_as_local = true
+generate_exception_handlers = false
+
+[entrypoint.analysis]
+max_jump_extension = 65536
+data_region_threshold = 16
+large_function_threshold = 1048576
+
+[entrypoint.rexcrt]
+RtlSizeHeap = 0x82449730
+RtlAllocateHeap = 0x8244A4B8
+RtlFreeHeap = 0x8244AD80
+RtlReAllocateHeap = 0x8244B078
+
+[[entrypoint.midasm_hook]]
+address = 0x8250F640
+name = "Rb1GuestPollPause"
+
+[entrypoint.functions]
+0x824BB9E0 = { name = "sub_824BB9E0", end = 0x824BBF58 }
+0x824527D0 = { name = "sub_824527D0" }
+0x824ED9E8 = { name = "sub_824ED9E8" }
+0x8246CA28 = { name = "sub_8246CA28" }
+
+# Standalone .rdata vtable/thunk entries not reached by static branches
+0x82189AB0 = { name = "sub_82189AB0" }
+0x82220270 = { name = "sub_82220270" }
+0x82220280 = { name = "sub_82220280" }
+0x822202C0 = { name = "sub_822202C0" }
+0x822202D0 = { name = "sub_822202D0" }
+0x82220360 = { name = "sub_82220360" }
+0x82220370 = { name = "sub_82220370" }
+0x82220380 = { name = "sub_82220380" }
+0x82220390 = { name = "sub_82220390" }
+0x822203C0 = { name = "sub_822203C0" }
+0x82220430 = { name = "sub_82220430" }
+0x82220440 = { name = "sub_82220440" }
+0x82220460 = { name = "sub_82220460" }
+0x82220470 = { name = "sub_82220470" }
+0x82220490 = { name = "sub_82220490" }
+0x822204A0 = { name = "sub_822204A0" }
+0x822204D0 = { name = "sub_822204D0" }
+0x822204E0 = { name = "sub_822204E0" }
+0x82228240 = { name = "sub_82228240" }
+0x82228260 = { name = "sub_82228260" }
+0x82228270 = { name = "sub_82228270" }
+0x82228280 = { name = "sub_82228280" }
+0x822282C0 = { name = "sub_822282C0" }
+0x822282F0 = { name = "sub_822282F0" }
+0x82228340 = { name = "sub_82228340" }
+0x822AE358 = { name = "sub_822AE358" }
+0x822FAFA8 = { name = "sub_822FAFA8" }
+0x823BC178 = { name = "sub_823BC178" }
+0x8241F3B8 = { name = "sub_8241F3B8" }
+0x8241F3C8 = { name = "sub_8241F3C8" }
+0x82428420 = { name = "sub_82428420" }
+0x82433358 = { name = "sub_82433358" }
+0x824345B0 = { name = "sub_824345B0" }
+0x82434F40 = { name = "sub_82434F40" }
+0x82438498 = { name = "sub_82438498" }
+0x824385A8 = { name = "sub_824385A8" }
+0x82438880 = { name = "sub_82438880" }
+0x824469A4 = { name = "sub_824469A4" }
+0x82446B30 = { name = "sub_82446B30" }
+0x82446B3C = { name = "sub_82446B3C" }
+0x82449F50 = { name = "sub_82449F50" }
+0x82449F80 = { name = "sub_82449F80" }
+0x8244A550 = { name = "sub_8244A550" }
+0x8244ACEC = { name = "sub_8244ACEC" }
+0x8244AE04 = { name = "sub_8244AE04" }
+0x8244AFE4 = { name = "sub_8244AFE4" }
+0x8244B16C = { name = "sub_8244B16C" }
+0x8244B194 = { name = "sub_8244B194" }
+0x8244B6F4 = { name = "sub_8244B6F4" }
+0x8244B714 = { name = "sub_8244B714" }
+0x8244B724 = { name = "sub_8244B724" }
+0x8244B88C = { name = "sub_8244B88C" }
+0x8244B89C = { name = "sub_8244B89C" }
+0x8244B8A8 = { name = "sub_8244B8A8" }
+0x8244B998 = { name = "sub_8244B998" }
+0x8244B9B8 = { name = "sub_8244B9B8" }
+0x8244B9C4 = { name = "sub_8244B9C4" }
+0x82450380 = { name = "sub_82450380" }
+0x82450388 = { name = "sub_82450388" }
+0x82450398 = { name = "sub_82450398" }
+0x82455F28 = { name = "sub_82455F28" }
+0x82455F30 = { name = "sub_82455F30" }
+0x82455F38 = { name = "sub_82455F38" }
+0x82455F40 = { name = "sub_82455F40" }
+0x82455F50 = { name = "sub_82455F50" }
+0x8245AC50 = { name = "sub_8245AC50" }
+0x8245AC58 = { name = "sub_8245AC58" }
+0x8245AC60 = { name = "sub_8245AC60" }
+0x8245AC68 = { name = "sub_8245AC68" }
+0x8245AEF0 = { name = "sub_8245AEF0" }
+0x8245AEF8 = { name = "sub_8245AEF8" }
+0x8245AF00 = { name = "sub_8245AF00" }
+0x8245AF10 = { name = "sub_8245AF10" }
+0x8245AF18 = { name = "sub_8245AF18" }
+0x8245AF20 = { name = "sub_8245AF20" }
+0x8245AF28 = { name = "sub_8245AF28" }
+0x8245AF30 = { name = "sub_8245AF30" }
+0x8245B600 = { name = "sub_8245B600" }
+0x8245C350 = { name = "sub_8245C350" }
+0x8245D158 = { name = "sub_8245D158" }
+0x8245D640 = { name = "sub_8245D640" }
+0x8245FEC8 = { name = "sub_8245FEC8" }
+0x82460158 = { name = "sub_82460158" }
+0x8246A6C4 = { name = "sub_8246A6C4" }
+0x8246A6E0 = { name = "sub_8246A6E0" }
+0x8246D210 = { name = "sub_8246D210" }
+0x8246D218 = { name = "sub_8246D218" }
+0x8246D230 = { name = "sub_8246D230" }
+0x8246FF18 = { name = "sub_8246FF18" }
+0x824EAF5C = { name = "sub_824EAF5C" }
+0x824EAF64 = { name = "sub_824EAF64" }
+0x824EAF74 = { name = "sub_824EAF74" }
+0x824EAFFC = { name = "sub_824EAFFC" }
+0x824EB00C = { name = "sub_824EB00C" }
+0x824EB094 = { name = "sub_824EB094" }
+0x824EB098 = { name = "sub_824EB098" }
+0x824EB0A8 = { name = "sub_824EB0A8" }
+0x824EB12C = { name = "sub_824EB12C" }
+0x824EB130 = { name = "sub_824EB130" }
+0x824EB140 = { name = "sub_824EB140" }
+0x824EFB4C = { name = "sub_824EFB4C" }
+0x824F060C = { name = "sub_824F060C" }
+0x824F0618 = { name = "sub_824F0618" }
+0x824F1A78 = { name = "sub_824F1A78" }
+0x824F5EEC = { name = "sub_824F5EEC" }
+0x824F6148 = { name = "sub_824F6148" }
+0x824F619C = { name = "sub_824F619C" }
+0x824F64AC = { name = "sub_824F64AC" }
+0x824F76D8 = { name = "sub_824F76D8" }
+0x824F781C = { name = "sub_824F781C" }
+0x824F7824 = { name = "sub_824F7824" }
+0x824F7898 = { name = "sub_824F7898" }
+0x824F78A4 = { name = "sub_824F78A4" }
+0x824F78B4 = { name = "sub_824F78B4" }
+0x824F840C = { name = "sub_824F840C" }
+0x824F8460 = { name = "sub_824F8460" }
+0x824F8738 = { name = "sub_824F8738" }
+0x824F965C = { name = "sub_824F965C" }
+0x824F9AA0 = { name = "sub_824F9AA0" }
+0x824F9C3C = { name = "sub_824F9C3C" }
+0x824F9EBC = { name = "sub_824F9EBC" }
+0x824FA04C = { name = "sub_824FA04C" }
+0x82541470 = { name = "sub_82541470" }
+0x82541474 = { name = "sub_82541474" }
+0x82541484 = { name = "sub_82541484" }
+0x82541598 = { name = "sub_82541598" }
+0x825417F0 = { name = "sub_825417F0" }
+0x82541850 = { name = "sub_82541850" }
+0x82541884 = { name = "sub_82541884" }
+0x82541894 = { name = "sub_82541894" }
+0x82541950 = { name = "sub_82541950" }
+0x82541AFC = { name = "sub_82541AFC" }
+0x82541D70 = { name = "sub_82541D70" }
+0x82541D94 = { name = "sub_82541D94" }
+0x82541DA4 = { name = "sub_82541DA4" }
+0x82541F6C = { name = "sub_82541F6C" }
+0x82542304 = { name = "sub_82542304" }
+0x825425BC = { name = "sub_825425BC" }
+0x8254285C = { name = "sub_8254285C" }
+0x8254286C = { name = "sub_8254286C" }
+0x82542930 = { name = "sub_82542930" }
+0x82542934 = { name = "sub_82542934" }
+0x82542944 = { name = "sub_82542944" }
+0x825429D4 = { name = "sub_825429D4" }
+0x82542A24 = { name = "sub_82542A24" }
+0x82542A94 = { name = "sub_82542A94" }
+0x82542CB4 = { name = "sub_82542CB4" }
+0x82542CC4 = { name = "sub_82542CC4" }
+0x82542F08 = { name = "sub_82542F08" }
+0x82543030 = { name = "sub_82543030" }
+0x82543838 = { name = "sub_82543838" }
+0x82548D80 = { name = "sub_82548D80" }
+0x82548DA0 = { name = "sub_82548DA0" }
+0x8254B008 = { name = "sub_8254B008" }
+0x8254B028 = { name = "sub_8254B028" }
+0x8254B1A0 = { name = "sub_8254B1A0" }
+0x8254B1C0 = { name = "sub_8254B1C0" }
+0x8254B1E0 = { name = "sub_8254B1E0" }
+0x8254B200 = { name = "sub_8254B200" }
+0x8254B220 = { name = "sub_8254B220" }
+0x8254B240 = { name = "sub_8254B240" }
+0x8254B260 = { name = "sub_8254B260" }
+0x8254B280 = { name = "sub_8254B280" }
+0x8254B2A0 = { name = "sub_8254B2A0" }
+0x8254B2C0 = { name = "sub_8254B2C0" }
+0x82552310 = { name = "sub_82552310" }
+0x825FAE20 = { name = "sub_825FAE20" }
+
+# MSVC vcall, this-adjustor, and virtual getter thunks
+0x8215C380 = { name = "sub_8215C380" }
+0x8215C390 = { name = "sub_8215C390" }
+0x8215C3A0 = { name = "sub_8215C3A0" }
+0x8215C3B0 = { name = "sub_8215C3B0" }
+0x8215C3C0 = { name = "sub_8215C3C0" }
+0x8215C3D0 = { name = "sub_8215C3D0" }
+0x8215C3E0 = { name = "sub_8215C3E0" }
+0x8215C3F0 = { name = "sub_8215C3F0" }
+0x8215C400 = { name = "sub_8215C400" }
+0x8215C410 = { name = "sub_8215C410" }
+0x8215C420 = { name = "sub_8215C420" }
+0x8215C430 = { name = "sub_8215C430" }
+0x8215C440 = { name = "sub_8215C440" }
+0x8215C450 = { name = "sub_8215C450" }
+0x8215C460 = { name = "sub_8215C460" }
+0x8215C470 = { name = "sub_8215C470" }
+0x8215C480 = { name = "sub_8215C480" }
+0x8215C490 = { name = "sub_8215C490" }
+0x8215C4A0 = { name = "sub_8215C4A0" }
+0x8215C4B0 = { name = "sub_8215C4B0" }
+0x8215C4C0 = { name = "sub_8215C4C0" }
+0x823F2500 = { name = "sub_823F2500" }
+0x823F2510 = { name = "sub_823F2510" }
+
+[[entrypoint.switch_tables]]
+address = 0x824BBA24
+register = 11
+labels = [
+    0x824BBA58, 0x824BBA58, 0x824BBA58, 0x824BBA58,
+    0x824BBB30, 0x824BBA58, 0x824BBA58, 0x824BBA58,
+    0x824BBA58, 0x824BBA28, 0x824BBA58, 0x824BBA58,
+    0x824BBA28, 0x824BBA28, 0x824BBA28, 0x824BBA28,
+    0x824BBAA4, 0x824BBABC, 0x824BBAD4, 0x824BBAEC,
+    0x824BBB0C, 0x824BBB24, 0x824BBB44, 0x824BBB5C,
+    0x824BBB74, 0x824BBBA4, 0x824BBBBC, 0x824BBBD4,
+    0x824BBBEC, 0x824BBC04, 0x824BBC1C, 0x824BBC34,
+]
