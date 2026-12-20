@@ -1,26 +1,26 @@
-// Budokai Tenkaichi 3 controls for Raging Blast 2 fights (cvar rb2_bt3_controls, launcher scheme "Tenkaichi 3").
+// Budokai Tenkaichi 3 controls for Raging Blast 1 & 2 fights (cvar rb2_bt3_controls, launcher scheme "Tenkaichi 3").
 //
 // Player 1's merged controller state (physical pads and the on-screen controls, SDK patch 0042) is read as a
-// PS2 pad in BT3's places and rewritten into Raging Blast 2's commands before the game sees it:
+// PS2 pad in BT3's places and rewritten into Raging Blast 1 / 2's commands before the game sees it:
 //
-//   BT3 (button position on an Xbox pad)        Raging Blast 2
-//   □ melee (X)                                 X  melee
-//   △ ki blast (Y)                              Y  ki blast
-//   ○ guard (B)                                 RB guard (○+□ sway, ○+✕ vanishing, ○+△ counter as in RB2)
-//   ✕ dash (A)                                  A  dash
-//   R1 up (RB) / R2 down (RT)                   LB ascend / LT descend (both = Super Rising)
-//   L2 held alone (LT)                          d-pad down held: ki charge
-//   L2 + ○                                      B  Blast 1 → signature skill
-//   L2 + △ (neutral / ↑ / → / ←)                right stick up / right / down / left: Super Attacks 1-4
-//   L2 + ↓ + △                                  R3 Ultimate Attack
+//   BT3 (button position on an Xbox pad)        Raging Blast 1 & 2
+//   □ melee (X)                                 X  melee / rush / charge attack
+//   △ ki blast (Y)                              Y  ki blast / smash attack
+//   ○ guard (B)                                 RB guard (○+□ sway, ○+✕ vanishing, ○+△ counter; RB1: ○+LS ←/→ Super Deflect)
+//   ✕ dash (A)                                  A  dash / homing dash (RB1: ✕✕ = Super Dash)
+//   R1 up (RB) / R2 down (RT)                   LB ascend / LT descend (both = Super Rising; +✕ = quick ascend/descend)
+//   L1 (LB)                                     RB+B Throw / Crash (RB1: +LS ↓ = Ground Throw)
+//   L2 held alone (LT)                          d-pad down held: ki charge (RB1: hold at max Ki = High-Tension)
+//   L2 + ○                                      B  Blast 1 → signature skill (RB1: also Cancel right after an attack)
+//   L2 + △ (neutral / ↑ / → / ←)                right stick up / right / down / left: Super Attacks 1-4 (hold △ to charge)
+//   L2 + ↓ + △                                  R3 Ultimate Attack (High-Tension)
 //   L2 + ✕ / L2 + □                             A / X
-//   R3 or L3                                    RT held: switch / transform / fusion diamond; while held,
-//                                               □ △ ○ ✕ go through as X Y B A (the diamond's slots)
-//   L1 lock-on                                  (Raging Blast 2 locks on by itself: nothing)
+//   R3 or L3                                    RT held: switch / transform / fusion diamond (RB1: tap = undo transform);
+//                                               while held, □ △ ○ ✕ go through as X Y B A (the diamond's slots)
 //   Start, Back, d-pad, right stick             unchanged
 //
-// Only while a fight runs and is not paused (scene word and pause flag found by comparing memory dumps, see
-// docs/ROADMAP.md): menus, the pause menu and the character select keep the game's own buttons.
+// Only while a fight runs and is not paused (game_state_jni.cpp supports both RB1 USA and RB2 USA Rev 1):
+// menus, loading, pause menu and character select keep the game's own buttons.
 
 #include <android/log.h>
 
@@ -88,11 +88,23 @@ void Filter(uint32_t user_index, rex::input::X_INPUT_STATE* state) {
     }
   }
   if (user_index != 0 || !REXCVAR_GET(rb2_bt3_controls) || rb2_fight_state() != 1) {
-    if (g.active) LOGI("Tenkaichi 3 controls: off (menus or pause)");
+    if (g.active) LOGI("Tenkaichi 3 controls (%s): off (menus or pause)",
+#if defined(DB_GAME_RB1)
+                       "RB1"
+#else
+                       "RB2"
+#endif
+    );
     g = State{};
     return;
   }
-  if (!g.active) LOGI("Tenkaichi 3 controls: on (fight)");
+  if (!g.active) LOGI("Tenkaichi 3 controls (%s): on (fight)",
+#if defined(DB_GAME_RB1)
+                      "RB1"
+#else
+                      "RB2"
+#endif
+  );
   g.active = true;
 
   auto& pad = state->gamepad;
@@ -172,10 +184,11 @@ void Filter(uint32_t user_index, rex::input::X_INPUT_STATE* state) {
     if (in & kB) out |= kRB;    // ○ guard
     if (in & kA) out |= kA;     // ✕ dash
   }
-  if (in & kRB) out |= kLB;      // R1 ascend
-  if (r2) out_lt = 255;          // R2 descend
-  if (in & (kR3 | kL3)) out_rt = 255;  // R3 / L3 transform: the diamond
-  // L1 (lock-on) has no Raging Blast 2 command.
+  if (in & kRB) out |= kLB;            // R1 ascend (+ ✕ = quick ascend)
+  if (r2) out_lt = 255;                // R2 descend (+ ✕ = quick descend; R1+R2 = Super Rising)
+  if (in & (kR3 | kL3)) out_rt = 255;  // R3 / L3 transform: the diamond (RB1: quick tap = undo transform)
+  // L1 (LB): Throw / Crash (RB + B; in RB1 holding LS ↓ + L1 also triggers Ground Throw).
+  if (!l2 && !diamond && (in & kLB)) out |= (kRB | kB);
 
   if (REXCVAR_GET(rb2_bt3_log)) {
     static uint32_t last_in = ~0u, last_out = ~0u;

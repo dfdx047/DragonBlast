@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import com.dfdx047.dragonblast.R
 import com.dfdx047.dragonblast.data.ControlScheme
+import com.dfdx047.dragonblast.data.GameTitle
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -90,6 +91,26 @@ object PadRemap {
         PadAction(PadKey.RIGHT, null, R.string.act_right, R.string.act_game_button),
     )
 
+    /** Raging Blast 1's own commands (from RB1 Dojo & Skill List). */
+    val RAGING_BLAST_RB1 = listOf(
+        PadAction(PadKey.X, ControlIcon.PUNCH, R.string.act_melee, R.string.act_melee_rb2),
+        PadAction(PadKey.Y, ControlIcon.KI, R.string.act_ki, R.string.act_ki_rb2),
+        PadAction(PadKey.B, ControlIcon.HYPER, R.string.act_signature, R.string.act_signature_rb1),
+        PadAction(PadKey.A, ControlIcon.DASH, R.string.act_dash, R.string.act_dash_rb1),
+        PadAction(PadKey.RB, ControlIcon.GUARD, R.string.act_guard, R.string.act_guard_rb1),
+        PadAction(PadKey.LB, ControlIcon.ASCEND, R.string.act_ascend, R.string.act_ascend_rb1),
+        PadAction(PadKey.LT, ControlIcon.DESCEND, R.string.act_descend, R.string.act_descend_rb1),
+        PadAction(PadKey.RT, ControlIcon.TRANSFORM, R.string.act_diamond, R.string.act_diamond_rb1),
+        PadAction(PadKey.R3, ControlIcon.ULTIMATE, R.string.act_ultimate, R.string.act_ultimate_rb2),
+        PadAction(PadKey.DOWN, ControlIcon.CHARGE, R.string.act_charge, R.string.act_charge_rb1),
+        PadAction(PadKey.START, ControlIcon.START, R.string.act_pause, R.string.act_pause_desc),
+        PadAction(PadKey.BACK, ControlIcon.BACK, R.string.act_back, R.string.act_game_button),
+        PadAction(PadKey.L3, null, R.string.act_l3, R.string.act_game_button),
+        PadAction(PadKey.UP, null, R.string.act_up, R.string.act_game_button),
+        PadAction(PadKey.LEFT, null, R.string.act_left, R.string.act_game_button),
+        PadAction(PadKey.RIGHT, null, R.string.act_right, R.string.act_game_button),
+    )
+
     /** Budokai Tenkaichi 3's buttons (bt3_controls.cpp turns them into Raging Blast 2 commands). */
     val TENKAICHI = listOf(
         PadAction(PadKey.X, ControlIcon.PUNCH, R.string.act_melee, R.string.act_melee_bt3),
@@ -101,7 +122,7 @@ object PadRemap {
         PadAction(PadKey.RT, ControlIcon.DESCEND, R.string.act_descend, R.string.act_descend_bt3),
         PadAction(PadKey.R3, ControlIcon.TRANSFORM, R.string.act_transform, R.string.act_transform_bt3),
         PadAction(PadKey.L3, ControlIcon.TRANSFORM, R.string.act_transform, R.string.act_transform_bt3),
-        PadAction(PadKey.LB, ControlIcon.LOCKON, R.string.act_lockon, R.string.act_lockon_bt3),
+        PadAction(PadKey.LB, ControlIcon.GRAB, R.string.act_throw, R.string.act_throw_bt3),
         PadAction(PadKey.START, ControlIcon.START, R.string.act_pause, R.string.act_pause_desc),
         PadAction(PadKey.BACK, ControlIcon.BACK, R.string.act_select, R.string.act_game_button),
         PadAction(PadKey.DOWN, null, R.string.act_down, R.string.act_game_button),
@@ -110,7 +131,32 @@ object PadRemap {
         PadAction(PadKey.RIGHT, null, R.string.act_right, R.string.act_game_button),
     )
 
-    fun actions(profile: String) = if (profile == "bt3") TENKAICHI else RAGING_BLAST
+    /** Budokai Tenkaichi 3's buttons adapted to Raging Blast 1 (bt3_controls.cpp). */
+    val TENKAICHI_RB1 = listOf(
+        PadAction(PadKey.X, ControlIcon.PUNCH, R.string.act_melee, R.string.act_melee_bt3),
+        PadAction(PadKey.Y, ControlIcon.KI, R.string.act_ki, R.string.act_ki_bt3),
+        PadAction(PadKey.B, ControlIcon.GUARD, R.string.act_guard, R.string.act_guard_bt3_rb1),
+        PadAction(PadKey.A, ControlIcon.DASH, R.string.act_dash, R.string.act_dash_bt3_rb1),
+        PadAction(PadKey.LT, ControlIcon.CHARGE, R.string.act_charge_blasts, R.string.act_charge_bt3_rb1),
+        PadAction(PadKey.RB, ControlIcon.ASCEND, R.string.act_ascend, R.string.act_ascend_bt3),
+        PadAction(PadKey.RT, ControlIcon.DESCEND, R.string.act_descend, R.string.act_descend_bt3),
+        PadAction(PadKey.R3, ControlIcon.TRANSFORM, R.string.act_transform, R.string.act_transform_bt3_rb1),
+        PadAction(PadKey.L3, ControlIcon.TRANSFORM, R.string.act_transform, R.string.act_transform_bt3_rb1),
+        PadAction(PadKey.LB, ControlIcon.GRAB, R.string.act_throw, R.string.act_throw_bt3_rb1),
+        PadAction(PadKey.START, ControlIcon.START, R.string.act_pause, R.string.act_pause_desc),
+        PadAction(PadKey.BACK, ControlIcon.BACK, R.string.act_select, R.string.act_game_button),
+        PadAction(PadKey.DOWN, null, R.string.act_down, R.string.act_game_button),
+        PadAction(PadKey.UP, null, R.string.act_up, R.string.act_game_button),
+        PadAction(PadKey.LEFT, null, R.string.act_left, R.string.act_game_button),
+        PadAction(PadKey.RIGHT, null, R.string.act_right, R.string.act_game_button),
+    )
+
+    fun actions(profile: String, game: GameTitle = GameTitle.RB2) = when {
+        profile == "bt3" && game == GameTitle.RB1 -> TENKAICHI_RB1
+        profile == "bt3" -> TENKAICHI
+        game == GameTitle.RB1 -> RAGING_BLAST_RB1
+        else -> RAGING_BLAST
+    }
 
     /** Button label: Tenkaichi 3 uses the PlayStation symbols it was made with, Raging Blast 2 the Xbox ones. */
     fun glyph(key: PadKey, profile: String) = GameActions.classicLabel(key.padInput, playstation = profile == "bt3")

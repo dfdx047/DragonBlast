@@ -552,4 +552,29 @@
     <string name="ctl_local_mp_pad_touch">Pad + Touch</string>
     <string name="ctl_local_mp_swap">Assign Touch to Player 2</string>
     <string name="ctl_local_mp_swap_short">Off: Touch = P1, Physical Pad = P2. On: Physical Pad = P1, Touch = P2.</string>
+    <string name="act_signature_rb1">Signature skill; press right after an attack to Cancel.</string>
+    <string name="act_dash_rb1">Dash or Homing Dash; tap A twice during Homing Dash for Super Dash.</string>
+    <string name="act_guard_rb1">Hold to guard; timed: Snap-Vanishing / Ki Deflect. RB+LS ←/→: Super Deflect; RB+B: Throw / Wall Crash (LS ↓+RB+B: Ground Throw).</string>
+    <string name="act_ascend_rb1">Tap: jump. Hold: fly up. LB+A: quick ascend · LB+LT: Super Rising.</string>
+    <string name="act_descend_rb1">Hold: fly down. LT+A: quick descend.</string>
+    <string name="act_diamond_rb1">Hold + X/Y/B/A: transform, switch or fuse. Quick tap: undo transformation.</string>
+    <string name="act_charge_rb1">Hold to charge Ki; keep holding at max Ki to enter High-Tension.</string>
+    <string name="act_throw_bt3">L1: Throw (RB+B) in one button.</string>
+    <string name="act_guard_bt3_rb1">○: hold to block; ○+LS ←/→: Super Attack Deflect; ○+□ sway, ○+✕ vanishing, ○+△ counter; L2+○: Signature / Cancel.</string>
+    <string name="act_dash_bt3_rb1">✕: dash / homing dash; tap ✕ twice during Homing Dash for Super Dash.</string>
+    <string name="act_charge_bt3_rb1">L2 alone, held: Ki charge &amp; High-Tension. With △ / ↑△ / →△ / ←△: Super Attacks 1–4 (hold △ to charge); ↓△: Ultimate; ○: Signature / Cancel.</string>
+    <string name="act_transform_bt3_rb1">Hold R3/L3 + △/○/✕/□: transform, switch or fuse. Quick tap: undo transformation.</string>
+    <string name="act_throw_bt3_rb1">L1: Throw / Wall Crash (RB+B). Hold LS ↓ + L1 when opponent is down: Ground Throw.</string>
+    <string name="guide_intro_rb1">Raging Blast 1\'s buttons: combinations that need two fingers are swipe buttons (touch, slide, lift), and tapping Transform undoes your transformation. Tap a line to highlight it.</string>
+    <string name="guide_intro_modern_rb1">Raging Blast 1 plus one-tap Vanishing, Counter and Throw / Wall Crash buttons. Tap a line to highlight it.</string>
+    <string name="guide_intro_bt3_rb1">Budokai Tenkaichi 3 controls ported to Raging Blast 1 (physical controller &amp; touch): □ melee, △ ki, ○ guard, ✕ dash, L1 throw/crash, L2 charge &amp; Blasts. Tap a line to highlight it.</string>
+    <string name="guide_combos_rb1">• Guard (RB): slide ↑ counter (RB+Y), → throw / Wall Crash (RB+B), ↓ vanishing (RB+A), ← sway (RB+X)\n• Super Attack Deflect: RB + Left Stick ← / → just before a Super hits\n• Ground Throw: Left Stick ↓ + RB + B when the opponent is down\n• Transform (RT): hold + slide to slot · quick tap undoes transformation\n• Dash (A): tap A twice during Homing Dash for Super Dash · B right after a hit Cancels\n• Flight: LB+A quick ascend · LT+A quick descend · LB+LT Super Rising</string>
+    <string name="guide_combos_modern_rb1">• Dedicated one-tap buttons for Vanishing, Counter and Throw / Wall Crash\n• Super Attack Deflect: hold Guard (RB) + Left Stick ← / →\n• Transform: hold + slide to slot, or tap to undo transformation\n• Super Attacks: tap for 1 (hold to charge), slide ↑ Ultimate, → ↓ ← Supers 2, 3, 4</string>
+    <string name="guide_combos_bt3_rb1">• L2 held alone: Ki charge &amp; High-Tension · L2 + ○: Signature Skill / Cancel\n• Specials (L2 + △): tap Super 1 (hold to charge), slide ↑ Ultimate, → ↓ ← Supers 2, 3, 4\n• ○ Guard: slide ↑ counter, → L1 Throw/Crash, ↓ vanishing, ← sway · ○ + LS ←/→ Super Deflect\n• L1 (LB): one-button Throw / Wall Crash (LS ↓ + L1: Ground Throw)\n• R3 / L3: hold + slot (△ ○ ✕ □) to transform/switch · quick tap undoes transformation\n• R1 / R2: ascend / descend (R1 + R2: Super Rising)</string>
+    <string name="guide_pad_rb1">Matches Raging Blast 1\'s Xbox 360 layout (including RT tap to undo transform, RB+B Wall Crash and RB+LS Super Deflect). Customize any button in Remap buttons (Raging Blast profile).</string>
+    <string name="guide_pad_bt3_rb1">Physical controller plays Raging Blast 1 like BT3 on PS2: □ left, △ top, ○ right, ✕ bottom, L1 Throw/Crash, L2 Ki charge &amp; Blasts, R1/R2 flight, R3/L3 transform (tap = undo). Customize in Remap buttons (Tenkaichi 3 profile).</string>
+    <string name="guide_swipe_transform_rb1">Hold to open the diamond (RT) and slide to ↑ Y, → B, ↓ A, ← X. Quick tap undoes your transformation.</string>
+    <string name="guide_bt3_transform_rb1">Hold R3 and slide to ↑ △, → ○, ↓ ✕, ← □ to transform, switch or fuse. Quick tap undoes your transformation.</string>
+    <string name="guide_bt3_guard_rb1">○: hold to block (with LS ←/→: Super Deflect). Slide ↑ counter (○+△), → Throw/Crash (L1), ↓ vanishing (○+✕), ← sway (○+□).</string>
+    <string name="guide_bt3_throw">L1 in one tap: Throw / Wall Crash (RB+B).</string>
 </resources>

@@ -83,9 +83,10 @@ class ControlsGuideActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         AppPaths.init(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        com.dfdx047.dragonblast.controls.ControlLayoutStore.currentGame = com.dfdx047.dragonblast.data.GameTitle.active(this)
-        val settings = SettingsStore(this, com.dfdx047.dragonblast.data.GameTitle.active(this)).load()
-        setContent { DragonBlastTheme { ControlsGuide(settings) { finish() } } }
+        val activeGame = com.dfdx047.dragonblast.data.GameTitle.active(this)
+        com.dfdx047.dragonblast.controls.ControlLayoutStore.currentGame = activeGame
+        val settings = SettingsStore(this, activeGame).load()
+        setContent { DragonBlastTheme(game = activeGame) { ControlsGuide(settings, activeGame) { finish() } } }
     }
 }
 
@@ -126,6 +127,7 @@ private val EXPLAINED = mapOf(
     "bt3_l1" to Explained(R.string.act_lockon, R.string.act_lockon_bt3),
     "bt3_l2" to Explained(R.string.act_charge_blasts, R.string.act_charge_bt3),
     "bt3_r3" to Explained(R.string.act_transform, R.string.act_transform_bt3),
+    "bt3_throw" to Explained(R.string.act_throw, R.string.guide_bt3_throw),
     "bt3_blast1" to Explained(R.string.act_blast1, R.string.guide_blast1),
     "bt3_blast2" to Explained(R.string.act_supers, R.string.guide_blast2),
     "bt3_ultimate" to Explained(R.string.act_ultimate, R.string.guide_ult_bt3),
@@ -138,12 +140,30 @@ private val EXPLAINED = mapOf(
     "bt3_flight" to Explained(R.string.swipe_flight, R.string.guide_bt3_flight),
 )
 
+private val EXPLAINED_RB1 = EXPLAINED + mapOf(
+    "signature" to Explained(R.string.act_signature, R.string.act_signature_rb1),
+    "dash" to Explained(R.string.act_dash, R.string.act_dash_rb1),
+    "guard" to Explained(R.string.act_guard, R.string.act_guard_rb1),
+    "ascend" to Explained(R.string.act_ascend, R.string.act_ascend_rb1),
+    "descend" to Explained(R.string.act_descend, R.string.act_descend_rb1),
+    "diamond" to Explained(R.string.act_diamond, R.string.act_diamond_rb1),
+    "charge" to Explained(R.string.act_charge, R.string.act_charge_rb1),
+    "swipe_transform" to Explained(R.string.act_diamond, R.string.guide_swipe_transform_rb1),
+    "bt3_circle" to Explained(R.string.act_guard, R.string.guide_bt3_guard_rb1),
+    "bt3_cross" to Explained(R.string.act_dash, R.string.act_dash_bt3_rb1),
+    "bt3_l2" to Explained(R.string.act_charge_blasts, R.string.act_charge_bt3_rb1),
+    "bt3_r3" to Explained(R.string.act_transform, R.string.act_transform_bt3_rb1),
+    "bt3_transform" to Explained(R.string.act_transform, R.string.guide_bt3_transform_rb1),
+    "bt3_throw" to Explained(R.string.act_throw, R.string.act_throw_bt3_rb1),
+)
+
 @Composable
-private fun ControlsGuide(settings: Settings, close: () -> Unit) {
+private fun ControlsGuide(settings: Settings, activeGame: com.dfdx047.dragonblast.data.GameTitle, close: () -> Unit) {
     val context = LocalContext.current
+    val isRb1 = activeGame == com.dfdx047.dragonblast.data.GameTitle.RB1
     var scheme by remember { mutableStateOf(settings.controlScheme) }
     var focus by remember { mutableStateOf<String?>(null) }
-    val layout = remember(scheme) { ControlLayoutStore.load(LayoutKind.GAMEPLAY, scheme) }
+    val layout = remember(scheme, activeGame) { ControlLayoutStore.load(LayoutKind.GAMEPLAY, scheme, activeGame) }
     val shown = layout.elements.filter { it.visible && it.kind != ElementKind.DPAD }
 
     Column(Modifier.fillMaxSize().background(DbColors.Ink)) {
@@ -186,9 +206,9 @@ private fun ControlsGuide(settings: Settings, close: () -> Unit) {
                         Text(
                             stringResource(
                                 when (scheme) {
-                                    ControlScheme.RAGING_BLAST -> R.string.guide_intro_rb2
-                                    ControlScheme.MODERN -> R.string.guide_intro_modern
-                                    ControlScheme.TENKAICHI -> R.string.guide_intro_bt3
+                                    ControlScheme.RAGING_BLAST -> if (isRb1) R.string.guide_intro_rb1 else R.string.guide_intro_rb2
+                                    ControlScheme.MODERN -> if (isRb1) R.string.guide_intro_modern_rb1 else R.string.guide_intro_modern
+                                    ControlScheme.TENKAICHI -> if (isRb1) R.string.guide_intro_bt3_rb1 else R.string.guide_intro_bt3
                                 },
                             ),
                             style = MaterialTheme.typography.bodySmall,
@@ -197,16 +217,16 @@ private fun ControlsGuide(settings: Settings, close: () -> Unit) {
                         )
                     }
                     itemsIndexed(shown, key = { _, e -> e.id }) { i, e ->
-                        ElementRow(i + 1, e, scheme, focus == e.id) { focus = if (focus == e.id) null else e.id }
+                        ElementRow(i + 1, e, scheme, isRb1, focus == e.id) { focus = if (focus == e.id) null else e.id }
                     }
                     item {
                         Section(
                             stringResource(R.string.guide_combos),
                             stringResource(
                                 when (scheme) {
-                                    ControlScheme.RAGING_BLAST -> R.string.guide_combos_rb2
-                                    ControlScheme.MODERN -> R.string.guide_combos_modern
-                                    ControlScheme.TENKAICHI -> R.string.guide_combos_bt3
+                                    ControlScheme.RAGING_BLAST -> if (isRb1) R.string.guide_combos_rb1 else R.string.guide_combos_rb2
+                                    ControlScheme.MODERN -> if (isRb1) R.string.guide_combos_modern_rb1 else R.string.guide_combos_modern
+                                    ControlScheme.TENKAICHI -> if (isRb1) R.string.guide_combos_bt3_rb1 else R.string.guide_combos_bt3
                                 },
                             ),
                         )
@@ -216,9 +236,9 @@ private fun ControlsGuide(settings: Settings, close: () -> Unit) {
                             stringResource(R.string.guide_pad),
                             stringResource(
                                 when (scheme) {
-                                    ControlScheme.TENKAICHI -> R.string.guide_pad_bt3
+                                    ControlScheme.TENKAICHI -> if (isRb1) R.string.guide_pad_bt3_rb1 else R.string.guide_pad_bt3
                                     ControlScheme.MODERN -> R.string.guide_pad_modern
-                                    ControlScheme.RAGING_BLAST -> R.string.guide_pad_rb2
+                                    ControlScheme.RAGING_BLAST -> if (isRb1) R.string.guide_pad_rb1 else R.string.guide_pad_rb2
                                 },
                             ),
                         )
@@ -311,8 +331,8 @@ private fun Preview(s: Settings, layout: ControlLayout, shown: List<ControlEleme
 }
 
 @Composable
-private fun ElementRow(n: Int, e: ControlElement, scheme: ControlScheme, focused: Boolean, onClick: () -> Unit) {
-    val ex = EXPLAINED[e.id]
+private fun ElementRow(n: Int, e: ControlElement, scheme: ControlScheme, isRb1: Boolean, focused: Boolean, onClick: () -> Unit) {
+    val ex = (if (isRb1) EXPLAINED_RB1 else EXPLAINED)[e.id]
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier

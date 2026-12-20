@@ -255,9 +255,17 @@ object GameActions {
         "swipe_supers", ControlIcon.SUPER, "RS", x, y, size, NOTHING,
         ULTIMATE, SUPERS[1], SUPERS[2], SUPERS[3], tap = SUPERS[0], hints = listOf("★", "2", "3", "4", "1"),
     )
-    fun swipeTransform(x: Float = S5X, y: Float = S5Y, size: Float = 54f) = swipe(
+    fun swipeTransform(
+        x: Float = S5X,
+        y: Float = S5Y,
+        size: Float = 54f,
+        game: GameTitle = ControlLayoutStore.currentGame,
+    ) = swipe(
         "swipe_transform", ControlIcon.TRANSFORM, "RT", x, y, size, DIAMOND,
-        KI_BLAST, SIGNATURE, DASH, MELEE, tap = null, hints = listOf("Y", "B", "A", "X"),
+        KI_BLAST, SIGNATURE, DASH, MELEE,
+        // In RB1 a quick tap on RT undoes a transformation; RB2 only opens the wheel while held.
+        tap = if (game == GameTitle.RB1) DIAMOND else null,
+        hints = if (game == GameTitle.RB1) listOf("Y", "B", "A", "X", "↩") else listOf("Y", "B", "A", "X"),
     )
     fun swipeGuard(x: Float = S1X, y: Float = S1Y, size: Float = 62f) = swipe(
         "swipe_guard", ControlIcon.GUARD, "RB", x, y, size, GUARD,
@@ -274,20 +282,26 @@ object GameActions {
         "bt3_specials", ControlIcon.SUPER, "L2+△", x, y, size, NOTHING,
         BT3_ULTIMATE, BT3_SUPER2, BT3_SUPER3, BT3_SUPER4, tap = BT3_SUPER1, hints = listOf("★", "2", "3", "4", "1"),
     )
-    fun bt3SwipeTransform(x: Float = S5X, y: Float = S5Y, size: Float = 54f) = swipe(
+    fun bt3SwipeTransform(
+        x: Float = S5X,
+        y: Float = S5Y,
+        size: Float = 54f,
+        game: GameTitle = ControlLayoutStore.currentGame,
+    ) = swipe(
         "bt3_transform", ControlIcon.TRANSFORM, "R3", x, y, size, press(PadInput.R3),
-        press(PadInput.Y), press(PadInput.B), press(PadInput.A), press(PadInput.X), tap = null,
-        hints = listOf("△", "○", "✕", "□"),
+        press(PadInput.Y), press(PadInput.B), press(PadInput.A), press(PadInput.X),
+        tap = if (game == GameTitle.RB1) press(PadInput.R3) else null,
+        hints = if (game == GameTitle.RB1) listOf("△", "○", "✕", "□", "↩") else listOf("△", "○", "✕", "□"),
     )
     fun bt3SwipeFlight(x: Float = S2X, y: Float = S2Y, size: Float = 54f) = swipe(
         "bt3_flight", ControlIcon.ASCEND, "R1/R2", x, y, size, NOTHING,
         press(PadInput.RB), NOTHING, press(PadInput.RT), NOTHING, tap = null, hints = listOf("R1", "", "R2", ""),
     )
-    /** ○ is guard in Tenkaichi 3; sliding adds △ / ✕ / □ for counter, vanishing and sway (bt3_controls.cpp). */
+    /** ○ is guard in Tenkaichi 3; sliding adds △ counter, L1 throw/crash, ✕ vanishing, □ sway (bt3_controls.cpp). */
     fun bt3SwipeGuard(x: Float, y: Float, size: Float) = swipe(
         "bt3_circle", ControlIcon.GUARD, "○", x, y, size, press(PadInput.B),
-        press(PadInput.Y), NOTHING, press(PadInput.A), press(PadInput.X), tap = null,
-        hints = listOf("△", "", "✕", "□"),
+        press(PadInput.Y), press(PadInput.LB), press(PadInput.A), press(PadInput.X), tap = null,
+        hints = listOf("△", "L1", "✕", "□"),
     )
 
     /** Start / Back, and the fight ⇄ menus layout switch between them (the overlay handles [TOGGLE]). */
@@ -301,7 +315,7 @@ object GameActions {
     const val TOGGLE = "layout_toggle"
 
     /** The game's buttons; guard, flight, Super Attacks and the diamond as swipe buttons. 9 buttons + stick. */
-    fun ragingBlastLayout() = ControlLayout(
+    fun ragingBlastLayout(game: GameTitle = ControlLayoutStore.currentGame) = ControlLayout(
         listOf(
             stick(), dpad(),
             btn("melee", MELEE, ControlIcon.PUNCH, "X", CX - 0.075f, CY, 64f),
@@ -311,13 +325,13 @@ object GameActions {
             swipeGuard(),
             swipeFlight(),
             swipeSupers(),
-            swipeTransform(),
+            swipeTransform(game = game),
             btn("charge", KI_CHARGE, ControlIcon.CHARGE, "↓", 0.31f, 0.84f, 52f),
         ) + system(),
     )
 
-    /** Raging Blast plus one-tap vanishing and counter, the two defensive moves used most. */
-    fun modernLayout() = ControlLayout(
+    /** Raging Blast plus one-tap vanishing and counter (plus Throw/Crash in RB1). */
+    fun modernLayout(game: GameTitle = ControlLayoutStore.currentGame) = ControlLayout(
         listOf(
             stick(), dpad(),
             btn("melee", MELEE, ControlIcon.PUNCH, "X", CX - 0.075f, CY, 64f),
@@ -329,18 +343,18 @@ object GameActions {
             btn("counter", COUNTER, ControlIcon.COUNTER, "RB+Y", S6X - 0.12f, S6Y + 0.06f, 46f),
             swipeFlight(0.31f, 0.56f),
             swipeSupers(),
-            swipeTransform(),
+            swipeTransform(game = game),
             btn("charge", KI_CHARGE, ControlIcon.CHARGE, "↓", 0.31f, 0.84f, 52f),
-        ) + system(),
+        ) + (if (game == GameTitle.RB1) listOf(btn("throw", THROW, ControlIcon.GRAB, "RB+B", 0.50f, 0.72f, 46f)) else emptyList()) + system(),
     )
 
     /**
      * Budokai Tenkaichi 3: a PS2 pad in BT3's places (□ melee, △ ki, ○ guard, ✕ dash; L2 for ki charge on the left,
      * where the left hand presses it on the pad). It sends the plain buttons; the game side
-     * (android/native/src/bt3_controls.cpp) turns them into Raging Blast 2 moves during fights, the same way it does
-     * for a physical controller. The L2 + △ Blasts, R1 / R2 and R3 + slot are swipe buttons.
+     * (android/native/src/bt3_controls.cpp) turns them into Raging Blast 1 or 2 moves during fights, the same way it
+     * does for a physical controller. The L2 + △ Blasts, R1 / R2, ○ guard/throw and R3 + slot are swipe buttons.
      */
-    fun tenkaichiLayout() = ControlLayout(
+    fun tenkaichiLayout(game: GameTitle = ControlLayoutStore.currentGame) = ControlLayout(
         listOf(
             stick(), dpad(),
             btn("bt3_square", press(PadInput.X), ControlIcon.PUNCH, "□", CX - 0.075f, CY, 64f),
@@ -350,15 +364,15 @@ object GameActions {
             bt3SwipeFlight(),
             bt3SwipeSpecials(),
             btn("bt3_blast1", BT3_BLAST1, ControlIcon.HYPER, "L2+○", S1X, S1Y, 56f),
-            bt3SwipeTransform(),
+            bt3SwipeTransform(game = game),
             btn("bt3_l2", press(PadInput.LT), ControlIcon.CHARGE, "L2", 0.31f, 0.84f, 54f),
         ) + system(),
     )
 
-    fun fightLayout(scheme: ControlScheme): ControlLayout = when (scheme) {
-        ControlScheme.RAGING_BLAST -> ragingBlastLayout()
-        ControlScheme.MODERN -> modernLayout()
-        ControlScheme.TENKAICHI -> tenkaichiLayout()
+    fun fightLayout(scheme: ControlScheme, game: GameTitle = ControlLayoutStore.currentGame): ControlLayout = when (scheme) {
+        ControlScheme.RAGING_BLAST -> ragingBlastLayout(game)
+        ControlScheme.MODERN -> modernLayout(game)
+        ControlScheme.TENKAICHI -> tenkaichiLayout(game)
     }
 
     /** Menus: A confirm, B back, X / Y and the shoulders page through lists, Start / Back. */
@@ -384,8 +398,8 @@ object GameActions {
         )
     }
 
-    fun defaultLayout(kind: LayoutKind, scheme: ControlScheme): ControlLayout =
-        if (kind == LayoutKind.GAMEPLAY) fightLayout(scheme) else menuLayout()
+    fun defaultLayout(kind: LayoutKind, scheme: ControlScheme, game: GameTitle = ControlLayoutStore.currentGame): ControlLayout =
+        if (kind == LayoutKind.GAMEPLAY) fightLayout(scheme, game) else menuLayout()
 
     /** Extra one-tap buttons the editor can add to a fight layout of the Raging Blast / Modern schemes. */
     val HELPERS: List<Triple<String, ControlAction, ControlIcon>> = listOf(
@@ -419,6 +433,7 @@ object GameActions {
         Triple("bt3_sway", press(PadInput.B, PadInput.X), ControlIcon.PURSUIT),
         Triple("bt3_vanishing", press(PadInput.B, PadInput.A), ControlIcon.VANISH),
         Triple("bt3_counter", press(PadInput.B, PadInput.Y), ControlIcon.COUNTER),
+        Triple("bt3_throw", press(PadInput.LB), ControlIcon.GRAB),
         Triple("bt3_rising", press(PadInput.RB, PadInput.RT), ControlIcon.HYPER),
     )
 
@@ -444,7 +459,8 @@ object GameActions {
         Choice("bt3_blast1", BT3_BLAST1, "B1"), Choice("bt3_super1", BT3_SUPER1, "1"), Choice("bt3_super2", BT3_SUPER2, "2"),
         Choice("bt3_super3", BT3_SUPER3, "3"), Choice("bt3_super4", BT3_SUPER4, "4"), Choice("bt3_ultimate", BT3_ULTIMATE, "★"),
         Choice("bt3_sway", press(PadInput.B, PadInput.X), "≈"), Choice("bt3_vanishing", press(PadInput.B, PadInput.A), "≫"),
-        Choice("bt3_counter", press(PadInput.B, PadInput.Y), "↺"), Choice("bt3_rising", press(PadInput.RB, PadInput.RT), "⇑"),
+        Choice("bt3_counter", press(PadInput.B, PadInput.Y), "↺"), Choice("bt3_throw", press(PadInput.LB), "L1"),
+        Choice("bt3_rising", press(PadInput.RB, PadInput.RT), "⇑"),
     ) else listOf(
         Choice("none", NOTHING, ""),
         Choice("melee", MELEE, "X"), Choice("ki", KI_BLAST, "Y"), Choice("signature", SIGNATURE, "B"), Choice("dash", DASH, "A"),
@@ -500,15 +516,15 @@ object ControlLayoutStore {
 
     fun load(kind: LayoutKind, scheme: ControlScheme, title: GameTitle = currentGame): ControlLayout {
         val f = file(kind, scheme, title)
-        if (!f.isFile) return GameActions.defaultLayout(kind, scheme)
+        if (!f.isFile) return GameActions.defaultLayout(kind, scheme, title)
         return try {
             val saved = fromJson(JSONObject(f.readText()))
             // Before version 3 a RADIAL was the Super Attack disc and the fight layouts were walls of buttons: the
             // swipe-button defaults replace them (menu layouts carry over).
-            if (kind == LayoutKind.GAMEPLAY && saved.version < 3) return GameActions.defaultLayout(kind, scheme)
+            if (kind == LayoutKind.GAMEPLAY && saved.version < 3) return GameActions.defaultLayout(kind, scheme, title)
             saved.copy(menu = kind != LayoutKind.GAMEPLAY)
         } catch (e: Exception) {
-            GameActions.defaultLayout(kind, scheme)
+            GameActions.defaultLayout(kind, scheme, title)
         }
     }
 

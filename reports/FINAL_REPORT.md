@@ -107,3 +107,24 @@
 - [`final_odin3_rb2_zerofg.mp4`](../dumps/videos/final_odin3_rb2_zerofg.mp4) (`5.3 MB` — Odin 3 RB2 120 FPS ZeroFG `zero`)
 - [`final_rgcube_rb2_namek.mp4`](../dumps/videos/final_rgcube_rb2_namek.mp4) (`9.4 MB` — RG Cube Mali-G57 RB2 60 FPS)
 - [`final_rgcube_rb1_battle.mp4`](../dumps/videos/final_rgcube_rb1_battle.mp4) (`8.3 MB` — RG Cube Mali-G57 RB1 microSD 60 FPS)
+
+---
+
+## 6. Atualização v1.0.1 — Cutscene Inicial do RB1 + Controles Dedicados RB1 + BT3 (Físico e Touch)
+
+- **APK Final Atualizado (`versionCode=7`, `versionName=1.0.1`):**
+  - Caminho: [`APK/versao-jogavel/DragonBlast-v1.0.1-RB1-RB2.apk`](../APK/versao-jogavel/DragonBlast-v1.0.1-RB1-RB2.apk) (`208 MB`, universal Armv8.2 + Armv8.0, RB1 + RB2)
+  - SHA-256: `3214e59c6c757d5217fd729d3c392cac399fd0a140a0b85b3015dd5275b637d2`
+  - `tools/check_clean.py`: **`CLEAN`** para RB2 e **`CLEAN`** para RB1.
+- **Correção da Cutscene Inicial do RB1 (`op.wmv` e demais `.wmv`):**
+  - **Causa raiz:** As flags `skip_msr`, `ctr_as_local`, `xer_as_local`, `cr_as_local`, `non_argument_as_local` e `non_volatile_as_local` em `config/rb1_manifest.toml` faziam `__savegprlr_*`/`__restgprlr_*` e o decodificador WMV3/DXVA operarem em variáveis locais zeradas (gerando macroblocos verdes/magenta tanto no Renut quanto no Xenia).
+  - **Correção:** Removidas as 6 flags (alinhado ao padrão limpo do RB2) e recompilado para Armv8.2 e Armv8.0.
+  - **Comprovação visual nos 3 dispositivos:** [`final_odin3_rb1_cutscene_fixed.png`](../dumps/imagens/final_odin3_rb1_cutscene_fixed.png) (Odin 3, 60 FPS cristalino), [`final_rgcube_rb1_cutscene_fixed.png`](../dumps/imagens/final_rgcube_rb1_cutscene_fixed.png) (RG Cube Mali-G57), [`final_mia3_rb1_cutscene_fixed.png`](../dumps/imagens/final_mia3_rb1_cutscene_fixed.png) (Mi A3 Armv8.0 + PurpleVK T30).
+- **Detecção de Estado de Luta no RB1 (`android/native/src/game_state_jni.cpp`):**
+  - Mapeados os endereços estáticos verificados em 6 dumps reais de RAM do RB1 USA (`4E4D0803`): `0x826F559C` (`scene`: 2 menu / 3 luta), `0x826F56A8` (`fight_active`: 1 luta ativa / 0 menu, loading, pause), `0x826F56B0` (`running`: 1 rodando / 0 pausado).
+  - Habilita automaticamente no RB1: troca automática de layout Menu <-> Luta no `TouchOverlay`, ativação/desativação automática do modo **Tenkaichi 3 (`bt3_controls.cpp`)** e do **remapeamento de controle físico (`pad_remap.cpp`)**.
+- **Controles Nativos do RB1, Moderno e Port Completo do Budokai Tenkaichi 3 (Físico + Touch):**
+  - Extraída diretamente do disco do RB1 (`entry 704`, Dojo & Skill List) toda a tabela oficial de comandos e diferenças em relação ao RB2 (sem Raging Soul; com High-Tension, Wall Crash `RB+B`, Ground Throw `LS ↓ + RB + B`, Super Attack Deflect `RB + LS ←/→`, Cancel com `B`, Super Dash `A, A`, Quick Ascend/Descend `LB/LT + A`, e toque rápido em `RT` para desfazer transformação).
+  - **`bt3_controls.cpp` (Físico + Touch):** Portado para RB1 e RB2 com `L1 (LB)` mapeado para **Agarrão / Wall Crash (`RB+B`)** (e `LS ↓ + L1` = Ground Throw no RB1), `○ + LS ←/→` = Super Attack Deflect, `R3/L3` segurado = diamante de transformação / toque rápido = desfazer transformação no RB1, e `L2 + △` segurado para carregar Super Attacks.
+  - **Touch, Guia, Editor, Remap e Menu In-Game:** `ControlModel.kt` (toque rápido `↩` em `swipeTransform`/`bt3SwipeTransform` no RB1, botão dedicado `RB+B` no Moderno do RB1, direção `→ L1` no swipe de defesa BT3 e helper `bt3_throw`), `PadRemap.kt` / `PadRemapActivity.kt` (perfis específicos RB1/RB2), `ControlsGuideActivity.kt` (guia completo específico do RB1 com tema Solar Cobalt — [`final_odin3_rb1_controls_guide.png`](../dumps/imagens/final_odin3_rb1_controls_guide.png)), `GameMenu.kt` (`"Raging Blast 1"` dinâmico) e 100% de paridade PT-BR/EN/ES (+25 strings).
+

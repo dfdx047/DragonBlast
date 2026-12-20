@@ -34,6 +34,12 @@ std::string JString(JNIEnv* env, jstring s) {
   return out;
 }
 
+// Raging Blast 1 USA (4E4D0803), verified across 6 RAM dumps (title, main menu, char select, loading, live fight, pause).
+constexpr uint32_t kRb1SceneWord = 0x826F559C;        // 2 = menus, 3 = fight (loading, live, or paused)
+constexpr uint32_t kRb1SceneFight = 3;
+constexpr uint32_t kRb1FightActiveWord = 0x826F56A8;  // 1 = active 3D fight, 0 = menus / loading / paused / post-fight
+constexpr uint32_t kRb1RunningWord = 0x826F56B0;      // 1 = running, 0 = paused
+
 // Raging Blast 2 USA Rev 1, found by comparing dumps (tools/android/memdiff.py).
 constexpr uint32_t kSceneWord = 0x8264C228;  // 2 = menus, 3 = fight (also while paused)
 constexpr uint32_t kSceneFight = 3;
@@ -62,8 +68,21 @@ uint32_t Load(rex::memory::Memory* memory, uint32_t address) {
 // once a second (the words are only read once their pages are mapped).
 int rb2_fight_state() {
 #if defined(DB_GAME_RB1)
-  // RB1 uses its own guest RAM layout; avoid reading RB2-specific globals until RB1 scene pointers are mapped.
-  return -1;
+  rex::memory::Memory* memory = GuestMemory();
+  if (!memory) return -1;
+  static std::atomic<int64_t> checked{0};
+  static std::atomic<bool> ready{false};
+  const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                          std::chrono::steady_clock::now().time_since_epoch()).count();
+  if (now - checked.load(std::memory_order_relaxed) > 1000) {
+    checked.store(now, std::memory_order_relaxed);
+    ready.store(Committed(memory, kRb1SceneWord) && Committed(memory, kRb1FightActiveWord) &&
+                    Committed(memory, kRb1RunningWord),
+                std::memory_order_relaxed);
+  }
+  if (!ready.load(std::memory_order_relaxed)) return -1;
+  if (Load(memory, kRb1SceneWord) != kRb1SceneFight) return 0;
+  return (Load(memory, kRb1FightActiveWord) == 1 && Load(memory, kRb1RunningWord) == 1) ? 1 : 2;
 #else
   rex::memory::Memory* memory = GuestMemory();
   if (!memory) return -1;

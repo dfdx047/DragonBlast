@@ -96,10 +96,12 @@ class PadRemapActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         AppPaths.init(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        val scheme = SettingsStore(this, com.dfdx047.dragonblast.data.GameTitle.active(this)).load().controlScheme
+        val activeGame = com.dfdx047.dragonblast.data.GameTitle.active(this)
+        val scheme = SettingsStore(this, activeGame).load().controlScheme
         setContent {
-            DragonBlastTheme {
+            DragonBlastTheme(game = activeGame) {
                 PadRemapScreen(
+                    activeGame = activeGame,
                     initialProfile = PadRemap.profileOf(scheme),
                     held = held.value,
                     register = { onPress = it },
@@ -150,13 +152,19 @@ class PadRemapActivity : AppCompatActivity() {
 }
 
 @Composable
-private fun PadRemapScreen(initialProfile: String, held: Set<PadKey>, register: ((PadKey) -> Unit) -> Unit, close: () -> Unit) {
+private fun PadRemapScreen(
+    activeGame: com.dfdx047.dragonblast.data.GameTitle,
+    initialProfile: String,
+    held: Set<PadKey>,
+    register: ((PadKey) -> Unit) -> Unit,
+    close: () -> Unit,
+) {
     val context = LocalContext.current
     var profile by remember { mutableStateOf(initialProfile) }
     var map by remember { mutableStateOf(PadRemap.load(context, initialProfile)) }
     var listening by remember { mutableStateOf<PadKey?>(null) }
     var lastChanged by remember { mutableStateOf<PadKey?>(null) }
-    val actions = PadRemap.actions(profile)
+    val actions = PadRemap.actions(profile, activeGame)
 
     fun commit(m: IntArray) {
         map = m

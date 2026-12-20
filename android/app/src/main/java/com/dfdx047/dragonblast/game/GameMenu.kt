@@ -461,10 +461,15 @@ class MenuModel(
                 revision++
             }
         }
+        val rbName = if (com.dfdx047.dragonblast.data.GameTitle.active(activity) == com.dfdx047.dragonblast.data.GameTitle.RB1) {
+            "Raging Blast 1"
+        } else {
+            "Raging Blast 2"
+        }
         list += listOf(
             MChoice(
                 s(R.string.ctl_scheme), s(R.string.ctl_scheme_short),
-                listOf("Raging Blast 2", s(R.string.ctl_scheme_modern), "Tenkaichi 3"), st.controlScheme.ordinal,
+                listOf(rbName, s(R.string.ctl_scheme_modern), "Tenkaichi 3"), st.controlScheme.ordinal,
             ) { i ->
                 val scheme = ControlScheme.entries[i]
                 touchChanged { it.copy(controlScheme = scheme) }

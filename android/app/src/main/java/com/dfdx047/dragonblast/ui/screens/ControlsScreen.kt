@@ -83,7 +83,7 @@ fun ControlsScreen(vm: LauncherViewModel) {
                 selected = s.touchMode,
                 onSelect = { m -> vm.update { it.copy(touchMode = m) } },
             )
-            ControlsPreview(s)
+            ControlsPreview(s, vm.selectedGame)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val context = LocalContext.current
                 OutlinedButton(onClick = {
@@ -279,7 +279,7 @@ fun ControlsScreen(vm: LauncherViewModel) {
  * picture with the phone's landscape proportions. Not interactive.
  */
 @Composable
-private fun ControlsPreview(s: Settings) {
+private fun ControlsPreview(s: Settings, activeGame: com.dfdx047.dragonblast.data.GameTitle) {
     val context = LocalContext.current
     val dm = context.resources.displayMetrics
     val longSide = maxOf(dm.widthPixels, dm.heightPixels)
@@ -313,7 +313,7 @@ private fun ControlsPreview(s: Settings) {
             update = { v ->
                 resumes.let { } // read so a resume refreshes the preview
                 v.applySettings(s)
-                v.layout = ControlLayoutStore.load(LayoutKind.GAMEPLAY, s.controlScheme)
+                v.layout = ControlLayoutStore.load(LayoutKind.GAMEPLAY, s.controlScheme, activeGame)
             },
             modifier = Modifier.matchParentSize(),
         )

@@ -551,4 +551,29 @@
     <string name="ctl_local_mp_pad_touch">Controle + Toque</string>
     <string name="ctl_local_mp_swap">Atribuir Toque ao Jogador 2</string>
     <string name="ctl_local_mp_swap_short">Desligado: Toque = P1, Controle Físico = P2. Ligado: Controle Físico = P1, Toque = P2.</string>
+    <string name="act_signature_rb1">Técnica assinatura; aperte logo após um ataque para fazer Cancel.</string>
+    <string name="act_dash_rb1">Dash ou Homing Dash; toque A duas vezes no Homing Dash para Super Dash.</string>
+    <string name="act_guard_rb1">Segure para defender; no tempo: Snap-Vanishing / Defletir Ki. RB+LS ←/→: Defletir Super; RB+B: Agarrão / Wall Crash (LS ↓+RB+B: Agarrão no chão).</string>
+    <string name="act_ascend_rb1">Toque: pular. Segure: subir. LB+A: subida rápida · LB+LT: Super Rising.</string>
+    <string name="act_descend_rb1">Segure: descer. LT+A: descida rápida.</string>
+    <string name="act_diamond_rb1">Segure + X/Y/B/A: transformar, trocar ou fundir. Toque rápido: desfazer transformação.</string>
+    <string name="act_charge_rb1">Segure para carregar Ki; continue segurando no máximo para entrar em High-Tension.</string>
+    <string name="act_throw_bt3">L1: Agarrão (RB+B) em um botão.</string>
+    <string name="act_guard_bt3_rb1">○: segure para defender; ○+LS ←/→: Defletir Super; ○+□ sway, ○+✕ vanishing, ○+△ contra-ataque; L2+○: Assinatura / Cancel.</string>
+    <string name="act_dash_bt3_rb1">✕: dash / homing dash; toque ✕ duas vezes no Homing Dash para Super Dash.</string>
+    <string name="act_charge_bt3_rb1">L2 sozinho segurado: carregar Ki e High-Tension. Com △ / ↑△ / →△ / ←△: Super Ataques 1–4 (segure △ para carregar); ↓△: Ultimate; ○: Assinatura / Cancel.</string>
+    <string name="act_transform_bt3_rb1">Segure R3/L3 + △/○/✕/□: transformar, trocar ou fundir. Toque rápido: desfazer transformação.</string>
+    <string name="act_throw_bt3_rb1">L1: Agarrão / Wall Crash (RB+B). Segure LS ↓ + L1 com oponente caído: Agarrão no chão.</string>
+    <string name="guide_intro_rb1">Botões do Raging Blast 1: combinações de dois dedos viram botões de deslizar (toque, deslize, solte) e um toque rápido em Transformar desfaz a transformação. Toque em uma linha para destacar o botão.</string>
+    <string name="guide_intro_modern_rb1">Raging Blast 1 com botões de um toque para Vanishing, Contra-ataque e Agarrão / Wall Crash. Toque em uma linha para destacar o botão.</string>
+    <string name="guide_intro_bt3_rb1">Controles de Budokai Tenkaichi 3 portados para o Raging Blast 1 (controle físico e toque): □ físico, △ ki, ○ defesa, ✕ dash, L1 agarrão/crash, L2 carregar Ki e Blasts. Toque em uma linha para destacar.</string>
+    <string name="guide_combos_rb1">• Defesa (RB): deslize ↑ contra-ataque (RB+Y), → agarrão / Wall Crash (RB+B), ↓ vanishing (RB+A), ← sway (RB+X)\n• Defletir Super Ataque: RB + Analógico Esquerdo ← / → na hora do impacto\n• Agarrão no chão: Analógico Esquerdo ↓ + RB + B com o oponente caído\n• Transformar (RT): segure + deslize para o slot · toque rápido desfaz a transformação\n• Dash (A): toque A duas vezes no Homing Dash para Super Dash · B após golpe faz Cancel\n• Voo: LB+A subida rápida · LT+A descida rápida · LB+LT Super Rising</string>
+    <string name="guide_combos_modern_rb1">• Botões dedicados de um toque para Vanishing, Contra-ataque e Agarrão / Wall Crash\n• Defletir Super Ataque: segure Defesa (RB) + Analógico Esquerdo ← / →\n• Transformar: segure + deslize para o slot, ou toque rápido para desfazer\n• Super Ataques: toque para o 1 (segure para carregar), deslize ↑ Ultimate, → ↓ ← Supers 2, 3, 4</string>
+    <string name="guide_combos_bt3_rb1">• L2 segurado sozinho: carregar Ki e High-Tension · L2 + ○: Técnica Assinatura / Cancel\n• Especiais (L2 + △): toque Super 1 (segure para carregar), deslize ↑ Ultimate, → ↓ ← Supers 2, 3, 4\n• ○ Defesa: deslize ↑ contra-ataque, → L1 Agarrão/Crash, ↓ vanishing, ← sway · ○ + LS ←/→ Defletir Super\n• L1 (LB): Agarrão / Wall Crash em um botão (LS ↓ + L1: Agarrão no chão)\n• R3 / L3: segure + slot (△ ○ ✕ □) para transformar/trocar · toque rápido desfaz a transformação\n• R1 / R2: subir / descer (R1 + R2: Super Rising)</string>
+    <string name="guide_pad_rb1">Segue os controles originais do Raging Blast 1 de Xbox 360 (incluindo toque em RT para desfazer transformação, RB+B Wall Crash e RB+LS Defletir Super). Personalize em Remapear botões (perfil Raging Blast).</string>
+    <string name="guide_pad_bt3_rb1">No controle físico, jogue Raging Blast 1 como BT3 de PS2: □ esquerda, △ topo, ○ direita, ✕ baixo, L1 Agarrão/Crash, L2 carregar Ki e Blasts, R1/R2 voo, R3/L3 transformar (toque = desfazer). Personalize em Remapear botões (perfil Tenkaichi 3).</string>
+    <string name="guide_swipe_transform_rb1">Segure para abrir o diamante (RT) e deslize para ↑ Y, → B, ↓ A, ← X. Toque rápido desfaz a transformação.</string>
+    <string name="guide_bt3_transform_rb1">Segure R3 e deslize para ↑ △, → ○, ↓ ✕, ← □ para transformar, trocar ou fundir. Toque rápido desfaz a transformação.</string>
+    <string name="guide_bt3_guard_rb1">○: segure para defender (com LS ←/→: Defletir Super). Deslize ↑ contra-ataque (○+△), → Agarrão/Crash (L1), ↓ vanishing (○+✕), ← sway (○+□).</string>
+    <string name="guide_bt3_throw">L1 em um toque: Agarrão / Wall Crash (RB+B).</string>
 </resources>
