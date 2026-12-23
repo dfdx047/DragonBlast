@@ -1,5 +1,76 @@
 # Changelog
 
+## 1.0.1 — 2026-12-23
+
+### Português (BR)
+- **Dragon Ball: Raging Blast 1 (USA) — Port nativo ARM64 + Launcher unificado (RB1 + RB2):**
+  - Seletor unificado de jogos com temas distintos (Solar Cobalt para RB1 e Ember para RB2) e isolamento completo de saves, configurações, controles, mods e cache por título.
+  - Recompilação nativa ARM64 (Armv8.2 + Armv8.0 no mesmo APK universal), renderizador Vulkan Renut completo para RB1 (33 hooks D3D9 e 318 shaders SPIR-V) e correção da decodificação das cutscenes `.wmv` (abertura `op.wmv` e demais vídeos).
+  - Detecção de estado de luta no RB1 (troca automática Menu ↔ Luta na tela, ativação automática do modo Tenkaichi 3 e remapeamento de controle físico).
+  - Suporte automático a **microSD** para discos extraídos.
+- **Controles dedicados do RB1 e Budokai Tenkaichi 3 (Físico + Toque):**
+  - Esquemas Raging Blast, Moderno (com botão `RB+B` no RB1) e port completo do **Tenkaichi 3** no RB1 e RB2 (controle físico e tela: `L1` para Agarrão/Wall Crash, `LS ↓ + L1` para Ground Throw, `○ + LS ←/→` para Super Attack Deflect, `R3/L3` para transformação e toque rápido para desfazer transformação no RB1, `L2 + △` para carregar Super Attacks).
+  - Guia de controles, editor de toque, perfis de remapeamento físico e menu in-game adaptados para RB1 e RB2.
+- **ZeroFG v1.3.0 (até 120 FPS) e proteção Adreno 8xx Turnip:**
+  - Geração de quadros integrada ao Renut com modos **Desligado**, **ReallyZero** e **Zero** (alteráveis ao vivo no menu in-game, troca automática para 120 Hz e 0% de impacto quando desligado).
+  - Proteção `turnip_a8xx_preempt_guard` para Adreno 8xx com Mesa Turnip e modo de compatibilidade para GPUs Mali.
+- **Multiplayer Local Independente (Offline P1 vs P2):**
+  - Modos **Dois controles** e **Controle + Toque** com opção de inverter P1/P2 ao vivo no menu in-game, sem vazamento de comandos entre jogadores.
+- **Correções de gráficos, estabilidade e issues:**
+  - **Água invisível no Renut (#3):** corrigida a renderização de água no RB2 (Planeta Namek, Ilhas, Lagos).
+  - **Estabilidade em GPUs Mali (#13, #10):** suporte ao limite de 4 descriptor sets, compilação serial automática de pipelines e desativação de point-sprite GS para evitar crashes no driver Mali.
+  - **Travamento ao baixar drivers (#10):** corrigido travamento da interface na aba Drivers em caso de falha de rede/download.
+  - **Vibração / Háptica (#9, #11):** opções dedicadas de vibração no controle e no celular.
+- **Mods offline e verificador de ISO não-bloqueante:**
+  - Overlay VFS de mods offline por jogo (`files/mods_rb1/` e `files/mods_rb2/`) sem modificar os arquivos originais do disco.
+  - Verificador de ISO não-bloqueante com opção *"Continuar mesmo assim"* para backups ou ISOs modificadas.
+
+### English
+- **Dragon Ball: Raging Blast 1 (USA) — Native ARM64 port + Unified Launcher (RB1 + RB2):**
+  - Unified game selector with distinct themes (Solar Cobalt for RB1, Ember for RB2) and full per-title isolation for saves, settings, controls, mods and cache.
+  - Native ARM64 recompilation (universal Armv8.2 + Armv8.0 APK), full Renut Vulkan renderer for RB1 (33 D3D9 hooks and 318 SPIR-V shaders), and fixed `.wmv` cutscene decoding (opening `op.wmv` and in-game videos).
+  - RB1 fight-state detection (automatic Menu ↔ Fight touch layout switching, automatic Tenkaichi 3 mode and physical controller remapping).
+  - Automatic **microSD** storage discovery for extracted game discs.
+- **Dedicated RB1 Controls & Budokai Tenkaichi 3 Port (Physical + Touch):**
+  - Raging Blast, Modern (with dedicated `RB+B` button in RB1) and full **Tenkaichi 3** scheme across both RB1 and RB2 (physical pad and touch: `L1` for Throw/Wall Crash, `LS ↓ + L1` for Ground Throw, `○ + LS ←/→` for Super Attack Deflect, `R3/L3` hold for transformation diamond / quick tap to revert in RB1, `L2 + △` hold to charge Super Attacks).
+  - Updated controls guide, touch editor, per-game physical remap profiles and in-game menu for RB1 and RB2.
+- **ZeroFG v1.3.0 (up to 120 FPS) & Adreno 8xx Turnip Guard:**
+  - Built-in Renut frame generation with **Off**, **ReallyZero** and **Zero** modes (live hot-reload in the in-game menu, automatic 120 Hz display switching, 0% overhead when off).
+  - `turnip_a8xx_preempt_guard` for Adreno 8xx on Mesa Turnip and compatibility backend for Mali GPUs.
+- **Independent Local Multiplayer (Offline P1 vs P2):**
+  - **Two controllers** and **Controller + Touch** modes with live P1/P2 swap in the in-game menu and strict per-player input isolation.
+- **Graphics, Stability & Issue Fixes:**
+  - **Missing water in Renut (#3):** fixed water rendering in RB2 (Planet Namek, Islands, Lakes).
+  - **Mali GPU stability (#13, #10):** 4-descriptor-set limit support, automatic serial pipeline compilation and disabled point-sprite GS to prevent Mali driver crashes.
+  - **Driver download hang (#10):** fixed UI freeze in the Drivers tab on network/download errors.
+  - **Rumble / Haptics (#9, #11):** dedicated controller and phone vibration toggles in Controls.
+- **Offline Mods & Non-Blocking ISO Verifier:**
+  - Per-title offline VFS mod overlay (`files/mods_rb1/` and `files/mods_rb2/`) without modifying original disc files.
+  - Non-blocking ISO verifier with a *"Continue anyway"* option for alternative or modified ISOs.
+
+### Español
+- **Dragon Ball: Raging Blast 1 (USA) — Port nativo ARM64 + Launcher unificado (RB1 + RB2):**
+  - Selector unificado de juegos con temas propios (Solar Cobalt para RB1 y Ember para RB2) y aislamiento total de partidas, ajustes, controles, mods y caché por título.
+  - Recompilación nativa ARM64 (APK universal Armv8.2 + Armv8.0), renderizador Vulkan Renut completo para RB1 (33 hooks D3D9 y 318 shaders SPIR-V) y corrección de la decodificación de cinemáticas `.wmv` (intro `op.wmv` y demás vídeos).
+  - Detección del estado de combate en RB1 (cambio automático Menú ↔ Combate en los controles táctiles, activación automática del modo Tenkaichi 3 y remapeo de mando físico).
+  - Detección automática de almacenamiento **microSD** para discos extraídos.
+- **Controles dedicados de RB1 y Budokai Tenkaichi 3 (Mando físico + Táctil):**
+  - Esquemas Raging Blast, Moderno (con botón dedicado `RB+B` en RB1) y port completo de **Tenkaichi 3** en RB1 y RB2 (mando físico y táctil: `L1` para Agarre/Wall Crash, `LS ↓ + L1` para Ground Throw, `○ + LS ←/→` para Super Attack Deflect, `R3/L3` mantenido para transformaciones / toque rápido para revertir transformación en RB1, `L2 + △` para cargar Super Attacks).
+  - Guía de controles, editor táctil, perfiles de remapeo físico y menú en juego adaptados para RB1 y RB2.
+- **ZeroFG v1.3.0 (hasta 120 FPS) y protección Adreno 8xx Turnip:**
+  - Generación de cuadros integrada en Renut con modos **Desactivado**, **ReallyZero** y **Zero** (ajustable en vivo desde el menú en juego, cambio automático a 120 Hz y 0% de carga cuando está desactivado).
+  - Protección `turnip_a8xx_preempt_guard` para Adreno 8xx con Mesa Turnip y modo de compatibilidad para GPUs Mali.
+- **Multijugador Local Independiente (Offline P1 vs P2):**
+  - Modos **Dos mandos** y **Mando + Táctil** con intercambio en vivo de P1/P2 desde el menú en juego, sin interferencia cruzada entre jugadores.
+- **Correcciones gráficas, estabilidad e incidencias:**
+  - **Agua invisible en Renut (#3):** corregido el renderizado del agua en RB2 (Planeta Namek, Islas, Lagos).
+  - **Estabilidad en GPUs Mali (#13, #10):** soporte al límite de 4 descriptor sets, compilación serial automática de pipelines y desactivación de point-sprite GS para evitar cierres en el driver Mali.
+  - **Bloqueo al descargar drivers (#10):** corregido el bloqueo de la interfaz en la pestaña Drivers ante errores de red o descarga.
+  - **Vibración / Háptica (#9, #11):** opciones dedicadas de vibración para el mando y el teléfono.
+- **Mods offline y verificador de ISO no bloqueante:**
+  - Capa VFS de mods offline por juego (`files/mods_rb1/` y `files/mods_rb2/`) sin modificar los archivos originales del disco.
+  - Verificador de ISO no bloqueante con opción *"Continuar de todos modos"* para copias o ISOs modificadas.
+
 ## 0.3.2 — 2026-11-28
 
 ### Português (BR)
