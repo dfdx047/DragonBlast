@@ -204,6 +204,16 @@ void MarkSuccess() {
   }
 }
 
+void SetTurbo(bool enabled) {
+#if defined(THPS_HAVE_ADRENOTOOLS)
+  if (g_custom_loaded) {
+    adrenotools_set_turbo(enabled);
+  }
+#else
+  (void)enabled;
+#endif
+}
+
 namespace {
 // The library inside a driver folder: android_vulkan_driver_lib when present, else the only .so.
 std::string FindLibrary(const std::string& dir) {

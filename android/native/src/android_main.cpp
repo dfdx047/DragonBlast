@@ -130,6 +130,7 @@ void PauseWorker() {
         // parked while those calls wait for them.
         if (runtime && runtime->audio_system()) runtime->audio_system()->Pause();
         if (runtime && runtime->graphics_system()) runtime->graphics_system()->Pause();
+        thps::driver::SetTurbo(false);
         g_in_background = true;
         LOGI("game paused in the background");
       } else {

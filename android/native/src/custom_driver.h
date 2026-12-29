@@ -12,4 +12,7 @@ bool Setup(const std::string& native_library_dir);
 // Call once the game's graphics are up with the custom driver: clears the failed-launch counter.
 void MarkSuccess();
 
+// Enable/disable KGSL GPU turbo clocks via libadrenotools (no-op without a custom driver).
+void SetTurbo(bool enabled);
+
 }  // namespace thps::driver

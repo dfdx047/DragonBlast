@@ -35,8 +35,10 @@
 #include "renut_engine/gpu/d3d/d3d_native.h"
 #include "renut_engine/gpu/sa2_renut_yield.h"
 #include "compat/app_dir.h"
+#include "custom_driver.h"
 
 REXCVAR_DECLARE(std::string, swordman_renut_bc_decode);  // Renut (renut/0020): BC textures the driver lacks
+REXCVAR_DECLARE(bool, banjo_gpu_robustness_off);         // Renut: VK_EXT_pipeline_robustness opt-out (kept on for legacy Mali)
 
 REXCVAR_DEFINE_STRING(swordman_renderer, "xenos", "SwordMan",
                       "Renderer, chosen at boot. xenos = the emulated Xbox GPU (Xenia, xenos plugin). "
@@ -496,6 +498,29 @@ bool SwordManRenutDeviceSupported(std::string* why) {
     if (!wanted_driver.empty() && !plume_android_vulkan_library()) {
       REXLOG_WARN("Renut: custom driver '{}' requested but fell back to system driver ({}, {})",
                   wanted_driver, p.properties.deviceName, p12.driverName);
+    }
+    // Mesa Turnip KGSL turbo (X360-0475): prevent kernel governor from pinning GPU at minimum clocks;
+    // hardware thermal limits remain active.
+    if (p12.driverID == VK_DRIVER_ID_MESA_TURNIP) {
+      thps::driver::SetTurbo(true);
+      REXLOG_INFO("Renut: Mesa Turnip detected ({}), KGSL turbo enabled", p.properties.deviceName);
+    }
+    // Centralized legacy Mali quirk (X360-0475): keep VK_EXT_pipeline_robustness ON only on legacy
+    // Bifrost/Valhall 1-3 Mali drivers where disabling it causes page faults; modern Mali-G615/G715/G720
+    // and Adreno keep robustness off for full throughput.
+    const auto is_legacy_broken_mali = [](const char* name) {
+      if (!name) return true;
+      return std::strstr(name, "Mali-G31") != nullptr || std::strstr(name, "Mali-G51") != nullptr ||
+             std::strstr(name, "Mali-G52") != nullptr || std::strstr(name, "Mali-G57") != nullptr ||
+             std::strstr(name, "Mali-G68") != nullptr || std::strstr(name, "Mali-G71") != nullptr ||
+             std::strstr(name, "Mali-G72") != nullptr || std::strstr(name, "Mali-G76") != nullptr ||
+             std::strstr(name, "Mali-G77") != nullptr || std::strstr(name, "Mali-G78") != nullptr ||
+             std::strstr(name, "Mali-T") != nullptr;
+    };
+    if (p.properties.vendorID == 0x13B5 && is_legacy_broken_mali(p.properties.deviceName) &&
+        REXCVAR_GET(banjo_gpu_robustness_off)) {
+      REXCVAR_SET(banjo_gpu_robustness_off, false);
+      REXLOG_INFO("Renut: legacy Mali ({}) detected, keeping pipeline robustness enabled", p.properties.deviceName);
     }
     REXLOG_INFO("Renut: {} (Vulkan {}.{}, driver '{}' / '{}' id={}), geometryShader {}, maxBoundDescriptorSets {}, "
                 "maxVertexInputAttributes {}, uabSampledImages {}",
