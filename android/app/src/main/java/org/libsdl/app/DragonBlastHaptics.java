@@ -13,6 +13,7 @@ import android.os.VibratorManager;
 public final class DragonBlastHaptics extends SDLHapticHandler {
     private static volatile boolean sRumbleEnabled = true;
     private static volatile DragonBlastHaptics sInstance;
+    private static final java.util.Set<Integer> sPhysicalDevices = new java.util.concurrent.CopyOnWriteArraySet<>();
 
     private final SDLHapticHandler mBase;
     private final Vibrator mVibrator;
@@ -35,15 +36,26 @@ public final class DragonBlastHaptics extends SDLHapticHandler {
     public static void setEnabled(boolean enabled) {
         sRumbleEnabled = enabled;
         DragonBlastHaptics inst = sInstance;
-        if (!enabled && inst != null && inst.mVibrator != null) {
-            try {
-                inst.mVibrator.cancel();
-            } catch (Exception ignored) {
+        if (!enabled && inst != null) {
+            if (inst.mVibrator != null) {
+                try {
+                    inst.mVibrator.cancel();
+                } catch (Exception ignored) {
+                }
+            }
+            for (Integer id : sPhysicalDevices) {
+                try {
+                    inst.mBase.stop(id);
+                } catch (Exception ignored) {
+                }
             }
         }
     }
 
-    static synchronized void install(Context context) {
+    public static synchronized void install(Context context) {
+        if (context == null) {
+            return;
+        }
         if (SDLControllerManager.mHapticHandler instanceof DragonBlastHaptics) {
             String prefsName = com.dfdx047.dragonblast.data.GameTitle.activePrefsName(context);
             setEnabled(context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).getBoolean("game_rumble", true));
@@ -75,6 +87,9 @@ public final class DragonBlastHaptics extends SDLHapticHandler {
 
     @Override
     void run(int device_id, float intensity, int length) {
+        if (device_id != DragonBlastPad.DEVICE_ID) {
+            sPhysicalDevices.add(device_id);
+        }
         if (!sRumbleEnabled) {
             stop(device_id);
             return;
@@ -88,6 +103,9 @@ public final class DragonBlastHaptics extends SDLHapticHandler {
 
     @Override
     void rumble(int device_id, float low_frequency_intensity, float high_frequency_intensity, int length) {
+        if (device_id != DragonBlastPad.DEVICE_ID) {
+            sPhysicalDevices.add(device_id);
+        }
         if (!sRumbleEnabled) {
             stop(device_id);
             return;

@@ -328,14 +328,17 @@ public final class LaunchConfig {
     static final int AUTO_8XX = DRIVER_TURNIP8;
 
     static int driverChoice(Context context) {
-        int c = context.getSharedPreferences("options", Context.MODE_PRIVATE).getInt("gpu_driver", DRIVER_AUTO);
+        int c = gamePrefs(context).getInt("gpu_driver", DRIVER_AUTO);
         return c >= 0 && c < DRIVER_NAMES.length ? c : DRIVER_AUTO;
     }
 
     /** Choosing a driver again also forgets that it failed to start before. */
     static void setDriverChoice(Context context, int choice) {
-        context.getSharedPreferences("options", Context.MODE_PRIVATE).edit().putInt("gpu_driver", choice).apply();
-        String folder = DRIVER_FOLDERS[choice == DRIVER_AUTO ? autoDriver(context) : choice];
+        gamePrefs(context).edit().putInt("gpu_driver", choice).apply();
+        int eff = choice == DRIVER_AUTO ? autoDriver(context) : choice;
+        String folder = eff == DRIVER_CUSTOM
+                ? com.dfdx047.dragonblast.data.GameTitle.activeDriverDirName(context)
+                : DRIVER_FOLDERS[eff];
         if (folder != null) {
             for (String f : folder.split(",")) {
                 //noinspection ResultOfMethodCallIgnored
@@ -382,21 +385,23 @@ public final class LaunchConfig {
     }
 
     static String customDriverName(Context context) {
-        return context.getSharedPreferences("options", Context.MODE_PRIVATE).getString("custom_driver_name", "none");
+        return gamePrefs(context).getString("custom_driver_name", "none");
     }
 
     private static String customDriverLib(Context context) {
-        return context.getSharedPreferences("options", Context.MODE_PRIVATE).getString("custom_driver_lib", "");
+        return gamePrefs(context).getString("custom_driver_lib", "");
     }
 
     static boolean hasCustomDriver(Context context) {
         String lib = customDriverLib(context);
-        return !lib.isEmpty() && new File(context.getFilesDir(), "drivers/custom/" + lib).isFile();
+        String folder = com.dfdx047.dragonblast.data.GameTitle.activeDriverDirName(context);
+        return !lib.isEmpty() && new File(context.getFilesDir(), "drivers/" + folder + "/" + lib).isFile();
     }
 
     /** What the last launch actually ran on, as written by the game (custom_driver.cpp). */
     static String lastDriver(Context context) {
-        File f = new File(context.getFilesDir(), "drivers/last_driver.txt");
+        File f = new File(context.getFilesDir(),
+                "drivers/" + com.dfdx047.dragonblast.data.GameTitle.activeLastDriverFileName(context));
         try (BufferedReader reader = new BufferedReader(new FileReader(f))) {
             String line = reader.readLine();
             return line != null ? line.trim() : "";
@@ -406,9 +411,18 @@ public final class LaunchConfig {
     }
 
     private static void addDriverArguments(Context context, List<String> args) {
+        args.add("--android_vulkan_driver_status_file="
+                + com.dfdx047.dragonblast.data.GameTitle.activeLastDriverFileName(context));
+        File tmpDir = new File(context.getCodeCacheDir(), "adrenotools_tmp");
+        //noinspection ResultOfMethodCallIgnored
+        tmpDir.mkdirs();
+        args.add("--android_vulkan_driver_tmp=" + tmpDir.getAbsolutePath());
         int driver = effectiveDriver(context);
         if (DRIVER_FOLDERS[driver] == null) return;
-        args.add("--android_vulkan_driver=" + DRIVER_FOLDERS[driver]);
+        String folder = driver == DRIVER_CUSTOM
+                ? com.dfdx047.dragonblast.data.GameTitle.activeDriverDirName(context)
+                : DRIVER_FOLDERS[driver];
+        args.add("--android_vulkan_driver=" + folder);
         args.add("--android_vulkan_driver_lib=" + (driver == DRIVER_CUSTOM ? customDriverLib(context) : DRIVER_LIBS[driver]));
         if (DRIVER_ENV[driver] != null) args.add("--android_vulkan_driver_env=" + DRIVER_ENV[driver]);
     }

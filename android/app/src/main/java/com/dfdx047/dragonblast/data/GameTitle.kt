@@ -32,6 +32,8 @@ enum class GameTitle(
     val libAssetPrefix: String,
     val libSoName: String,
     val libStampName: String,
+    val driverDirName: String,
+    val lastDriverFileName: String,
 ) {
     RB1(
         id = "rb1",
@@ -53,6 +55,8 @@ enum class GameTitle(
         libAssetPrefix = "libgame_rb1",
         libSoName = "libgame_rb1.so",
         libStampName = "libgame_rb1.id",
+        driverDirName = "custom_rb1",
+        lastDriverFileName = "last_driver_rb1.txt",
     ),
     RB2(
         id = "rb2",
@@ -74,6 +78,8 @@ enum class GameTitle(
         libAssetPrefix = "libgame",
         libSoName = "libgame.so",
         libStampName = "libgame.id",
+        driverDirName = "custom",
+        lastDriverFileName = "last_driver.txt",
     ),
     ;
 
@@ -130,6 +136,12 @@ enum class GameTitle(
 
         @JvmStatic
         fun activeLogFileName(context: Context): String = active(context).logFileName
+
+        @JvmStatic
+        fun activeDriverDirName(context: Context): String = active(context).driverDirName
+
+        @JvmStatic
+        fun activeLastDriverFileName(context: Context): String = active(context).lastDriverFileName
 
         @JvmStatic
         fun activeLibSoFile(context: Context): File = File(context.filesDir, active(context).libSoName)

@@ -205,15 +205,17 @@ class SettingsStore(context: Context, private val title: GameTitle = GameTitle.R
 
     fun reset() {
         val keepLang = globalPrefs.getString("language", null)
-        val keepDriver = if (title == GameTitle.RB2) prefs.getInt("gpu_driver", 0) else null
-        val keepCustomName = if (title == GameTitle.RB2) prefs.getString("custom_driver_name", null) else null
-        val keepCustomLib = if (title == GameTitle.RB2) prefs.getString("custom_driver_lib", null) else null
+        val keepDriver = prefs.getInt("gpu_driver", 0)
+        val keepCustomName = prefs.getString("custom_driver_name", null)
+        val keepCustomLib = prefs.getString("custom_driver_lib", null)
+        val keepCustomStore = prefs.getString("custom_driver_store", null)
         prefs.edit().clear().apply()
         prefs.edit().apply {
             if (keepLang != null && title == GameTitle.RB2) putString("language", keepLang)
-            if (keepDriver != null) putInt("gpu_driver", keepDriver)
+            putInt("gpu_driver", keepDriver)
             if (keepCustomName != null) putString("custom_driver_name", keepCustomName)
             if (keepCustomLib != null) putString("custom_driver_lib", keepCustomLib)
+            if (keepCustomStore != null) putString("custom_driver_store", keepCustomStore)
         }.apply()
     }
 

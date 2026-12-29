@@ -98,7 +98,7 @@ fun DriversScreen(vm: LauncherViewModel) {
                 InfoRow(stringResource(R.string.drv_soc), GpuInfo.socName())
                 InfoRow("Vulkan", gpu.vulkanVersion)
                 InfoRow(stringResource(R.string.drv_system_version), gpu.driverVersion)
-                val last = DriverStore.lastUsed()
+                val last = DriverStore.lastUsed(vm.selectedGame)
                 InfoRow(stringResource(R.string.drv_last_used), last.ifBlank { stringResource(R.string.drv_never) })
             }
         }

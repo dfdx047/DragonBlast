@@ -1,0 +1,127 @@
+Dragon Blast (Issue #18): support Android digital L2/R2 trigger buttons (b15/b16)
+alongside analog trigger axes (a4/a5) so Retroid Pocket 5 and similar handhelds
+work reliably in Analog, Digital, and Both trigger modes without aliasing L2/R2 to GUIDE/Y.
+
+--- a/include/rex/input/sdl/sdl_input_driver.h
++++ b/include/rex/input/sdl/sdl_input_driver.h
+@@ -67,6 +67,14 @@
+     DeviceId id;
+     // Per pad rather than per guest user, so it survives reassignment.
+     KeystrokeState keystroke;
++#if defined(__ANDROID__)
++    // Dragon Blast (Issue #18): combine analog trigger axes and Android digital L2/R2 buttons (b15/b16)
++    // so handhelds like Retroid Pocket 5 work in Analog, Digital, and Both trigger modes.
++    uint8_t android_analog_lt = 0;
++    uint8_t android_analog_rt = 0;
++    bool android_digital_lt = false;
++    bool android_digital_rt = false;
++#endif
+   };
+ 
+   // WindowListener
+--- a/src/input/sdl/sdl_input_driver.cpp
++++ b/src/input/sdl/sdl_input_driver.cpp
+@@ -211,6 +211,30 @@
+     return X_ERROR_DEVICE_NOT_CONNECTED;
+   }
+ 
++#if defined(__ANDROID__)
++  // Dragon Blast (Issue #18): poll raw Android L2/R2 digital buttons (SDL_sysjoystick.c: b15/b16)
++  // in case the device advertises trigger axes (a4/a5) while sending digital L2/R2 keys (RP5 Digital/Both).
++  if (SDL_Joystick* joy = SDL_GetGamepadJoystick(controller->sdl)) {
++    const int nbtns = SDL_GetNumJoystickButtons(joy);
++    if (nbtns > 15) {
++      const bool lt = SDL_GetJoystickButton(joy, 15);
++      if (lt != controller->android_digital_lt) {
++        controller->android_digital_lt = lt;
++        controller->state.gamepad.left_trigger = lt ? 255 : controller->android_analog_lt;
++        controller->state_changed = true;
++      }
++    }
++    if (nbtns > 16) {
++      const bool rt = SDL_GetJoystickButton(joy, 16);
++      if (rt != controller->android_digital_rt) {
++        controller->android_digital_rt = rt;
++        controller->state.gamepad.right_trigger = rt ? 255 : controller->android_analog_rt;
++        controller->state_changed = true;
++      }
++    }
++  }
++#endif
++
+   // Make sure packet_number is only incremented by 1, even if there have been
+   // multiple updates between GetState calls. Also track `is_active` to
+   // increment the packet number if it changed.
+@@ -439,6 +463,27 @@
+     case SDL_EVENT_GAMEPAD_BUTTON_UP:
+       OnControllerDeviceButtonChangedLocked(event);
+       break;
++#if defined(__ANDROID__)
++    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
++    case SDL_EVENT_JOYSTICK_BUTTON_UP: {
++      if (event.jbutton.button == 15 || event.jbutton.button == 16) {
++        auto idx = GetControllerIndexFromInstanceID(event.jbutton.which);
++        if (idx) {
++          auto& c = controllers_.at(*idx);
++          const bool down = event.jbutton.down;
++          if (event.jbutton.button == 15) {
++            c.android_digital_lt = down;
++            c.state.gamepad.left_trigger = down ? 255 : c.android_analog_lt;
++          } else {
++            c.android_digital_rt = down;
++            c.state.gamepad.right_trigger = down ? 255 : c.android_analog_rt;
++          }
++          c.state_changed = true;
++        }
++      }
++      break;
++    }
++#endif
+     default:
+       break;
+   }
+@@ -515,12 +560,26 @@
+     case SDL_GAMEPAD_AXIS_RIGHTY:
+       pad.thumb_ry = ~event.gaxis.value;
+       break;
+-    case SDL_GAMEPAD_AXIS_LEFT_TRIGGER:
+-      pad.left_trigger = static_cast<uint8_t>(event.gaxis.value >> 7);
++    case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: {
++      const uint8_t val = static_cast<uint8_t>(event.gaxis.value >> 7);
++#if defined(__ANDROID__)
++      controllers_.at(*idx).android_analog_lt = val;
++      pad.left_trigger = controllers_.at(*idx).android_digital_lt ? 255 : val;
++#else
++      pad.left_trigger = val;
++#endif
+       break;
+-    case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER:
+-      pad.right_trigger = static_cast<uint8_t>(event.gaxis.value >> 7);
++    }
++    case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: {
++      const uint8_t val = static_cast<uint8_t>(event.gaxis.value >> 7);
++#if defined(__ANDROID__)
++      controllers_.at(*idx).android_analog_rt = val;
++      pad.right_trigger = controllers_.at(*idx).android_digital_rt ? 255 : val;
++#else
++      pad.right_trigger = val;
++#endif
+       break;
++    }
+     default:
+       assert_always();
+       break;
+@@ -572,6 +631,13 @@
+   auto& controller = controllers_.at(*idx);
+ 
+   uint16_t xbuttons = controller.state.gamepad.buttons;
++#if defined(__ANDROID__)
++  // On Android (SDL_sysjoystick.c), button 15 (MISC1) is AKEYCODE_BUTTON_L2 and button 16 is
++  // AKEYCODE_BUTTON_R2. Handled as LT/RT triggers; never alias them to GUIDE / Y.
++  if (event.gbutton.button == SDL_GAMEPAD_BUTTON_MISC1 || event.gbutton.button == 16) {
++    return;
++  }
++#endif
+   // Lookup the XInput button code.
+   if (event.gbutton.button >= xbutton_lookup.size()) {
+     // A newer SDL Version may have added new buttons.

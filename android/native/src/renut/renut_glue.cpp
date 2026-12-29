@@ -396,6 +396,8 @@ void SetAndroidClearFold(bool enabled);  // renut/0106
 namespace renut::gpu {
 void SetPointSpriteUbo(bool on);  // renut/0108
 void SetMaxVertexInputLocations(uint32_t count);  // renut/0209
+void SetTextureDescriptorCount(uint32_t count);   // renut/0224
+void SetForceDepth24Fallback(bool on);            // renut/0224
 }
 
 REXCVAR_DEFINE_BOOL(swordman_renut_point_ubo, false, "SwordMan",
@@ -449,6 +451,8 @@ bool SwordManRenutDeviceSupported(std::string* why) {
     vkGetPhysicalDeviceProperties2(device, &p);
     VkFormatProperties d32s8{};
     vkGetPhysicalDeviceFormatProperties(device, VK_FORMAT_D32_SFLOAT_S8_UINT, &d32s8);
+    VkFormatProperties d24s8{};
+    vkGetPhysicalDeviceFormatProperties(device, VK_FORMAT_D24_UNORM_S8_UINT, &d24s8);
     const auto need = [&](bool ok, const char* what) {
       if (!ok) missing += std::string(" ") + what;
     };
@@ -459,21 +463,47 @@ bool SwordManRenutDeviceSupported(std::string* why) {
     need(f12.descriptorIndexing && f12.runtimeDescriptorArray && f12.descriptorBindingPartiallyBound &&
              f12.descriptorBindingVariableDescriptorCount && f12.descriptorBindingSampledImageUpdateAfterBind,
          "descriptorIndexing");
-    need(p12.maxDescriptorSetUpdateAfterBindSampledImages >= 8192, "8192-textures");
+    // Dynamic bindless texture table (1024..8192) for entry Mali/Adreno & PanVK compatibility (renut/0224).
+    const uint32_t max_uab_tex = p12.maxDescriptorSetUpdateAfterBindSampledImages;
+    need(max_uab_tex >= 1024, "1024-textures");
+    if (max_uab_tex >= 1024) {
+      const uint32_t clamped = std::min<uint32_t>(8192u, max_uab_tex);
+      renut::gpu::SetTextureDescriptorCount(clamped);
+      if (clamped < 8192u)
+        REXLOG_INFO("Renut: bindless textures clamped to {} (driver maxDescriptorSetUpdateAfterBindSampledImages = {})",
+                    clamped, max_uab_tex);
+    }
     if (!f.features.textureCompressionBC)
       REXLOG_INFO("Renut: no BC textures in the driver; decompressed at upload (swordman_renut_bc_decode = {})",
                   REXCVAR_GET(swordman_renut_bc_decode));
     if (!f.features.vertexPipelineStoresAndAtomics)
       REXLOG_WARN("Renut: no vertexPipelineStoresAndAtomics (memexport in vertex shaders not guaranteed)");
-    need(d32s8.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT, "D32S8");
+    const bool has_d32s8 = (d32s8.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) != 0;
+    const bool has_d24s8 = (d24s8.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) != 0;
+    if (!has_d32s8 && has_d24s8) {
+      renut::gpu::SetForceDepth24Fallback(true);
+      REXLOG_INFO("Renut: driver lacks D32_SFLOAT_S8_UINT; falling back to D24_UNORM_S8_UINT");
+    } else {
+      renut::gpu::SetForceDepth24Fallback(false);
+      need(has_d32s8, "D32S8");
+    }
     if (p.properties.vendorID != 0x5143) need(p.properties.limits.maxBoundDescriptorSets >= 4, "4-descriptor-sets");
     // Every vertex input RB2's shaders read sits below location 16 (renut/0209); the layouts stop at the limit.
     need(p.properties.limits.maxVertexInputAttributes >= 16, "16-vertex-attributes");
     renut::gpu::SetMaxVertexInputLocations(p.properties.limits.maxVertexInputAttributes);
-    REXLOG_INFO("Renut: {} (Vulkan {}.{}), geometryShader {}, maxBoundDescriptorSets {}, maxVertexInputAttributes {}",
+    // Silent fallback diagnostic (X360-0474): warn if a custom driver was requested yet system Vulkan loaded.
+    const std::string wanted_driver = rex::cvar::GetFlagByName("android_vulkan_driver");
+    if (!wanted_driver.empty() && !plume_android_vulkan_library()) {
+      REXLOG_WARN("Renut: custom driver '{}' requested but fell back to system driver ({}, {})",
+                  wanted_driver, p.properties.deviceName, p12.driverName);
+    }
+    REXLOG_INFO("Renut: {} (Vulkan {}.{}, driver '{}' / '{}' id={}), geometryShader {}, maxBoundDescriptorSets {}, "
+                "maxVertexInputAttributes {}, uabSampledImages {}",
                 p.properties.deviceName, VK_API_VERSION_MAJOR(p.properties.apiVersion),
-                VK_API_VERSION_MINOR(p.properties.apiVersion), f.features.geometryShader ? "yes" : "no",
-                p.properties.limits.maxBoundDescriptorSets, p.properties.limits.maxVertexInputAttributes);
+                VK_API_VERSION_MINOR(p.properties.apiVersion), p12.driverName, p12.driverInfo,
+                uint32_t(p12.driverID), f.features.geometryShader ? "yes" : "no",
+                p.properties.limits.maxBoundDescriptorSets, p.properties.limits.maxVertexInputAttributes,
+                max_uab_tex);
   }
   vkDestroyInstance(instance, nullptr);
   if (!missing.empty()) {

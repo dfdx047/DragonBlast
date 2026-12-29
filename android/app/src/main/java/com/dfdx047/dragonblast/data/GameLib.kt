@@ -52,7 +52,17 @@ object GameLib {
 
     fun ready(context: Context, title: GameTitle): Boolean = try {
         val m = meta(context, title)
-        file(context, title).length() == m.size && stamp(context, title).readText() == m.id
+        val f = file(context, title)
+        val ok = f.length() == m.size && stamp(context, title).readText() == m.id
+        if (ok && f.canWrite()) {
+            // Android 14-16 W^X policy: dlopen'd shared libraries in private storage must be read-only (0444).
+            try {
+                android.system.Os.chmod(f.absolutePath, 0b100_100_100)
+            } catch (_: Throwable) {
+                f.setReadOnly()
+            }
+        }
+        ok
     } catch (_: Exception) {
         false
     }
@@ -112,7 +122,17 @@ object GameLib {
                     }
                 }
             }
+            if (out.exists()) {
+                out.setWritable(true)
+                out.delete()
+            }
             if (!part.renameTo(out)) throw GameLibException(GameLibException.Reason.IO, out.name)
+            // Android 14-16 W^X policy: dlopen'd code in private filesDir must be read-only (0444).
+            try {
+                android.system.Os.chmod(out.absolutePath, 0b100_100_100)
+            } catch (_: Throwable) {
+                out.setReadOnly()
+            }
             stamp(context, title).writeText(m.id)
         } catch (e: javax.crypto.AEADBadTagException) {
             throw GameLibException(GameLibException.Reason.UNSUPPORTED_VERSION, "$asset: ${e.message}")

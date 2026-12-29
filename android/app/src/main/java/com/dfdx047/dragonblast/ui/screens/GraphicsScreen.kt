@@ -60,7 +60,7 @@ fun GraphicsScreen(vm: LauncherViewModel, openDrivers: () -> Unit = {}) {
                 // the 6xx (issues #1, #2, #4) and is the less tested path on the others. Turnip only exists for Adreno.
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val adreno = vm.gpu?.vendor == com.dfdx047.dragonblast.data.GpuVendor.ADRENO
-                val customDriver = com.dfdx047.dragonblast.drivers.DriverStore.choice(context) ==
+                val customDriver = com.dfdx047.dragonblast.drivers.DriverStore.choice(context, vm.selectedGame) ==
                     com.dfdx047.dragonblast.drivers.DriverStore.CHOICE_CUSTOM
                 if (adreno && !customDriver && !com.dfdx047.dragonblast.drivers.DriverStore.hasBundledTurnip(context)) {
                     StatusLine(stringResource(R.string.renut_use_turnip), Level.WARN)

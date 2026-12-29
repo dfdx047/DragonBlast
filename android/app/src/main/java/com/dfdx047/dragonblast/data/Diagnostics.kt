@@ -44,7 +44,7 @@ object Diagnostics {
             appendLine("RAM: ${mem.totalMem / (1024 * 1024)} MB")
             appendLine("Engine: rb1=${GameLib.inApk(context, GameTitle.RB1)} rb2=${GameLib.inApk(context, GameTitle.RB2)}")
             appendLine("Game(${active.id}): installed=${install.installed} xex=${install.xexOk} packs=${install.packsOk} files=${install.fileCount} size=${install.sizeBytes}")
-            appendLine("Driver choice: ${DriverStore.choice(context)} active=${DriverStore.activeName(context) ?: "-"} last=${DriverStore.lastUsed().ifBlank { "-" }}")
+            appendLine("Driver choice: ${DriverStore.choice(context, active)} active=${DriverStore.activeName(context, active) ?: "-"} last=${DriverStore.lastUsed(active).ifBlank { "-" }}")
             appendLine("Settings: $settings")
         }
     }
@@ -68,7 +68,7 @@ object Diagnostics {
                     add("${dir.name}/${f.relativeTo(dir).path}", f.readBytes())
                 }
             }
-            File(AppPaths.internal, "drivers/last_driver.txt").takeIf { it.isFile }?.let { add("last_driver.txt", it.readBytes()) }
+            AppPaths.lastDriverFile(active).takeIf { it.isFile }?.let { add(active.lastDriverFileName, it.readBytes()) }
             runCatching {
                 val p = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "threadtime", "-t", "4000"))
                 add("logcat.txt", p.inputStream.readBytes())

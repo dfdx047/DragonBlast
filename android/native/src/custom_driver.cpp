@@ -35,6 +35,10 @@ REXCVAR_DEFINE_STRING(android_vulkan_driver_lib, "vulkan.ad07xx.so", "Android",
 REXCVAR_DEFINE_STRING(android_vulkan_driver_env, "", "Android",
                       "KEY=VALUE pairs (separated by ';') to put in the environment before the "
                       "custom driver loads (e.g. TU_DEBUG=sysmem).");
+REXCVAR_DEFINE_STRING(android_vulkan_driver_tmp, "", "Android",
+                      "Writable temp directory (codeCacheDir) passed to adrenotools_open_libvulkan.");
+REXCVAR_DEFINE_STRING(android_vulkan_driver_status_file, "last_driver.txt", "Android",
+                      "Status file name inside <internal files>/drivers/ written for the launcher.");
 REXCVAR_DEFINE_BOOL(android_vulkan_driver_verify, true, "Android",
                     "Before using a custom driver, check that it finds the GPU and the features "
                     "the SDK requires; otherwise use the system driver for this and later launches.");
@@ -97,7 +101,11 @@ void WriteStatus(const std::string& text) {
   if (dir.empty()) {
     return;
   }
-  if (FILE* f = fopen((dir + "last_driver.txt").c_str(), "w")) {
+  std::string file = REXCVAR_GET(android_vulkan_driver_status_file);
+  if (file.empty() || file.find('/') != std::string::npos || file.find("..") != std::string::npos) {
+    file = "last_driver.txt";
+  }
+  if (FILE* f = fopen((dir + file).c_str(), "w")) {
     fprintf(f, "%s\n", text.c_str());
     fclose(f);
   }
@@ -105,10 +113,10 @@ void WriteStatus(const std::string& text) {
 
 #if defined(THPS_HAVE_ADRENOTOOLS)
 // Creates a throwaway instance on the freshly loaded driver and checks that it finds a GPU with the
-// features the SDK cannot run without. A Turnip build that does not know the GPU (an Adreno 8xx
-// driver on a 7xx, or the reverse) reports no physical device here instead of failing later in
-// the SDK. Returns an empty string when usable, otherwise the reason.
-std::string Verify(void* handle) {
+// baseline features Renut/Vulkan requires. Does NOT require vertexPipelineStoresAndAtomics so Mesa
+// PanVK on Mali GPUs (GitHub Issue #13) passes verification. Logs VkPhysicalDeviceDriverProperties
+// when Vulkan 1.2 is available to confirm the custom driver actually loaded.
+std::string Verify(void* handle, std::string* driver_name_out) {
   auto get_proc = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(handle, "vkGetInstanceProcAddr"));
   if (!get_proc) {
     return "no vkGetInstanceProcAddr";
@@ -119,11 +127,15 @@ std::string Verify(void* handle) {
   }
   VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
   app.pApplicationName = "driver check";
-  app.apiVersion = VK_API_VERSION_1_1;
+  app.apiVersion = VK_API_VERSION_1_2;
   VkInstanceCreateInfo info{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
   info.pApplicationInfo = &app;
   VkInstance instance = VK_NULL_HANDLE;
   VkResult result = create_instance(&info, nullptr, &instance);
+  if (result != VK_SUCCESS) {
+    app.apiVersion = VK_API_VERSION_1_1;
+    result = create_instance(&info, nullptr, &instance);
+  }
   if (result != VK_SUCCESS) {
     char text[48];
     snprintf(text, sizeof(text), "vkCreateInstance failed (%d)", int(result));
@@ -137,6 +149,8 @@ std::string Verify(void* handle) {
       reinterpret_cast<PFN_vkGetPhysicalDeviceFeatures>(get_proc(instance, "vkGetPhysicalDeviceFeatures"));
   auto get_properties =
       reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(get_proc(instance, "vkGetPhysicalDeviceProperties"));
+  auto get_properties2 =
+      reinterpret_cast<PFN_vkGetPhysicalDeviceProperties2>(get_proc(instance, "vkGetPhysicalDeviceProperties2"));
   std::string problem;
   uint32_t count = 0;
   if (!enumerate || !get_features || !get_properties ||
@@ -150,12 +164,30 @@ std::string Verify(void* handle) {
     get_features(device, &features);
     VkPhysicalDeviceProperties properties{};
     get_properties(device, &properties);
-    if (!features.independentBlend || !features.fragmentStoresAndAtomics ||
-        !features.vertexPipelineStoresAndAtomics) {
-      problem = std::string("'") + properties.deviceName + "' lacks a required feature";
+    std::string drv_name;
+    std::string drv_info;
+    uint32_t drv_id = 0;
+    if (get_properties2 && properties.apiVersion >= VK_API_VERSION_1_2) {
+      VkPhysicalDeviceDriverProperties dp{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+      VkPhysicalDeviceProperties2 p2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &dp};
+      get_properties2(device, &p2);
+      drv_id = uint32_t(dp.driverID);
+      drv_name = dp.driverName;
+      drv_info = dp.driverInfo;
+    }
+    if (!features.independentBlend || !features.fragmentStoresAndAtomics) {
+      problem = std::string("'") + properties.deviceName + "' lacks a required feature ("
+                + (!features.independentBlend ? "independentBlend" : "fragmentStoresAndAtomics") + ")";
     } else {
-      LOGI("custom driver sees '%s', Vulkan %u.%u", properties.deviceName,
-           VK_API_VERSION_MAJOR(properties.apiVersion), VK_API_VERSION_MINOR(properties.apiVersion));
+      LOGI("custom driver sees '%s', Vulkan %u.%u, driver='%s' (%s, id=%u), vertexStores=%d",
+           properties.deviceName, VK_API_VERSION_MAJOR(properties.apiVersion),
+           VK_API_VERSION_MINOR(properties.apiVersion),
+           drv_name.empty() ? "unknown" : drv_name.c_str(),
+           drv_info.empty() ? "-" : drv_info.c_str(), drv_id,
+           int(features.vertexPipelineStoresAndAtomics));
+      if (driver_name_out && !drv_name.empty()) {
+        *driver_name_out = drv_name;
+      }
     }
   }
   if (destroy_instance) {
@@ -256,17 +288,25 @@ bool TryDriver(const std::string& name, const std::string& native_library_dir, s
     }
   }
 
+  std::string tmp_dir = REXCVAR_GET(android_vulkan_driver_tmp);
+  if (!tmp_dir.empty() && tmp_dir.back() != '/') {
+    tmp_dir.push_back('/');
+  }
+  const char* tmp_cstr = tmp_dir.empty() ? nullptr : tmp_dir.c_str();
+
   WriteFailCounter(name, failed + 1);  // cleared by MarkSuccess() once the graphics are up
-  void* handle = adrenotools_open_libvulkan(RTLD_NOW, ADRENOTOOLS_DRIVER_CUSTOM, nullptr,
+  void* handle = adrenotools_open_libvulkan(RTLD_NOW, ADRENOTOOLS_DRIVER_CUSTOM, tmp_cstr,
                                             (native_library_dir + "/").c_str(), dir.c_str(),
                                             lib.c_str(), nullptr, nullptr);
   if (!handle) {
-    LOGE("adrenotools_open_libvulkan failed for %s", path.c_str());
+    LOGE("adrenotools_open_libvulkan failed for %s (tmp=%s)", path.c_str(),
+         tmp_cstr ? tmp_cstr : "null");
     *reason = name + " could not be loaded";
     return false;
   }
+  std::string driver_name;
   if (REXCVAR_GET(android_vulkan_driver_verify)) {
-    const std::string problem = Verify(handle);
+    const std::string problem = Verify(handle, &driver_name);
     if (!problem.empty()) {
       // Not usable on this GPU: no point retrying it next launch either.
       LOGE("custom driver %s not usable: %s; using the system driver", path.c_str(), problem.c_str());
@@ -284,8 +324,9 @@ bool TryDriver(const std::string& name, const std::string& native_library_dir, s
   setenv("REX_VULKAN_LOADER_HANDLE", text, 1);
   g_custom_loaded = true;
   g_loaded_name = name;
-  LOGI("custom Vulkan driver %s loaded (loader handle %s)", path.c_str(), text);
-  WriteStatus(name);
+  LOGI("custom Vulkan driver %s loaded (loader handle %s, driver=%s)", path.c_str(), text,
+       driver_name.empty() ? "unknown" : driver_name.c_str());
+  WriteStatus(driver_name.empty() ? name : (name + " (" + driver_name + ")"));
   return true;
 #endif
 }

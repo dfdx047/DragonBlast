@@ -153,8 +153,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                     if (curSt.playable) play(ctx2)
                 }
                 installedDrivers = list
-                driverChoice = DriverStore.choice(ctx)
-                activeDriver = DriverStore.activeName(ctx)
+                driverChoice = DriverStore.choice(ctx, cur)
+                activeDriver = DriverStore.activeName(ctx, cur)
             }
         }
     }
@@ -512,7 +512,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                         busy = Busy(R.string.busy_driver, asset.name, if (total > 0) done.toFloat() / total else null)
                     }
                 }
-                DriverStore.activate(ctx, d)
+                DriverStore.activate(ctx, d, selectedGame)
                 withContext(Dispatchers.Main) {
                     message = UiMessage(R.string.msg_driver_ready, listOf(d.name))
                 }
@@ -542,7 +542,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val d = DriverStore.import(ctx, uri, name)
-                DriverStore.activate(ctx, d)
+                DriverStore.activate(ctx, d, selectedGame)
                 withContext(Dispatchers.Main) { message = UiMessage(R.string.msg_driver_ready, listOf(d.name)) }
             } catch (e: DriverException) {
                 withContext(Dispatchers.Main) { message = driverError(e) }
@@ -564,12 +564,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun activateDriver(d: InstalledDriver) {
-        DriverStore.activate(getApplication(), d)
+        DriverStore.activate(getApplication(), d, selectedGame)
         refresh()
     }
 
     fun selectDriver(choice: Int) {
-        DriverStore.select(getApplication(), choice)
+        DriverStore.select(getApplication(), choice, selectedGame)
         refresh()
     }
 

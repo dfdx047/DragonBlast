@@ -60,6 +60,16 @@ public class GameActivity extends SDLActivity {
                             : "LandscapeLeft LandscapeRight", true);
         } catch (Exception ignored) {
         }
+        // Per-game Mesa shader cache directory (Turnip / PanVK) so RB1 and RB2 shader caches stay isolated.
+        try {
+            java.io.File mesaCache = new java.io.File(
+                    LaunchConfig.dir(this, com.dfdx047.dragonblast.data.GameTitle.activeCacheDirName(this)),
+                    "mesa_shaders");
+            //noinspection ResultOfMethodCallIgnored
+            mesaCache.mkdirs();
+            android.system.Os.setenv("MESA_SHADER_CACHE_DIR", mesaCache.getAbsolutePath(), true);
+        } catch (Exception ignored) {
+        }
         applyOrientation(orientation);
         try {
             // Drivers bundled in the APK (assets/drivers/<name>/<file>).
@@ -104,12 +114,26 @@ public class GameActivity extends SDLActivity {
                     }
                     for (String file : files) {
                         java.io.File out = new java.io.File(dst, file);
+                        if (out.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            out.setWritable(true);
+                            //noinspection ResultOfMethodCallIgnored
+                            out.delete();
+                        }
                         try (java.io.InputStream in = assets.open("drivers/" + name + "/" + file);
                              java.io.OutputStream os = new java.io.FileOutputStream(out)) {
                             byte[] buf = new byte[1 << 16];
                             int n;
                             while ((n = in.read(buf)) > 0) {
                                 os.write(buf, 0, n);
+                            }
+                        }
+                        if (file.endsWith(".so")) {
+                            try {
+                                android.system.Os.chmod(out.getAbsolutePath(), 0444);
+                            } catch (Throwable ignored) {
+                                //noinspection ResultOfMethodCallIgnored
+                                out.setReadOnly();
                             }
                         }
                         android.util.Log.i("rb2", "bundled driver file copied: " + out);
@@ -138,7 +162,21 @@ public class GameActivity extends SDLActivity {
                     for (java.io.File f : files) {
                         java.io.File out = new java.io.File(dst, f.getName());
                         if (!f.isFile() || (out.isFile() && out.length() == f.length())) {
+                            if (out.isFile() && out.getName().endsWith(".so") && out.canWrite()) {
+                                try {
+                                    android.system.Os.chmod(out.getAbsolutePath(), 0444);
+                                } catch (Throwable ignored) {
+                                    //noinspection ResultOfMethodCallIgnored
+                                    out.setReadOnly();
+                                }
+                            }
                             continue;
+                        }
+                        if (out.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            out.setWritable(true);
+                            //noinspection ResultOfMethodCallIgnored
+                            out.delete();
                         }
                         try (java.io.InputStream in = new java.io.FileInputStream(f);
                              java.io.OutputStream os = new java.io.FileOutputStream(out)) {
@@ -146,6 +184,14 @@ public class GameActivity extends SDLActivity {
                             int n;
                             while ((n = in.read(buf)) > 0) {
                                 os.write(buf, 0, n);
+                            }
+                        }
+                        if (out.getName().endsWith(".so")) {
+                            try {
+                                android.system.Os.chmod(out.getAbsolutePath(), 0444);
+                            } catch (Throwable ignored) {
+                                //noinspection ResultOfMethodCallIgnored
+                                out.setReadOnly();
                             }
                         }
                         android.util.Log.i("rb2", "driver file copied: " + out);
@@ -159,6 +205,9 @@ public class GameActivity extends SDLActivity {
         }
         super.onCreate(savedInstanceState);
         if (mLayout != null && !mBrokenLibraries) {
+            // Install in-game rumble handler unconditionally so game_rumble works even with touch controls OFF
+            // (physical controllers only, Issues #9 / #11).
+            org.libsdl.app.DragonBlastHaptics.install(this);
             touch = new com.dfdx047.dragonblast.game.TouchOverlay(this, mLayout);
             touch.onCreate();
             menu = new com.dfdx047.dragonblast.game.GameMenu(this, mLayout, new MenuHost(), touch);

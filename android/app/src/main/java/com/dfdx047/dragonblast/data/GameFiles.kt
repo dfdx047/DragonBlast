@@ -56,8 +56,11 @@ object AppPaths {
 
     /** Downloaded / imported drivers, one folder each (meta.json + .so). */
     val driverStore get() = File(internal, "driver_store")
-    /** The game shell loads a custom driver from here (LaunchConfig: drivers/custom/<lib>). */
-    val activeDriver get() = File(internal, "drivers/custom")
+    /** Per-game active custom driver directory (RB2: drivers/custom, RB1: drivers/custom_rb1). */
+    fun activeDriver(title: GameTitle = GameTitle.RB2) = File(internal, "drivers/${title.driverDirName}")
+    /** Per-game last-driver status file written by custom_driver.cpp. */
+    fun lastDriverFile(title: GameTitle = GameTitle.RB2) = File(internal, "drivers/${title.lastDriverFileName}")
+    val activeDriver get() = activeDriver(GameTitle.RB2)
     val tmp get() = File(internal, "tmp").also { it.mkdirs() }
 }
 

@@ -167,11 +167,21 @@ class DriverException(val reason: Reason, detail: String = "") : Exception(detai
 }
 
 object DriverStore {
-    private const val PREFS = "options"
     // Same numbers as LaunchConfig: 0 automatic, 1 phone's own, 2 bundled Turnip, 4 custom.
     const val CHOICE_AUTO = 0
     const val CHOICE_SYSTEM = 1
     const val CHOICE_CUSTOM = 4
+
+    private fun prefs(context: Context, title: com.dfdx047.dragonblast.data.GameTitle) =
+        context.getSharedPreferences(title.prefsName, Context.MODE_PRIVATE)
+
+    private fun markReadOnly(f: File) {
+        try {
+            android.system.Os.chmod(f.absolutePath, 0b100_100_100)
+        } catch (_: Throwable) {
+            f.setReadOnly()
+        }
+    }
 
     fun vendorOf(lib: String): GpuVendor {
         val n = lib.lowercase()
@@ -269,22 +279,28 @@ object DriverStore {
         }
     }
 
-    fun choice(context: Context): Int = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("gpu_driver", CHOICE_AUTO)
+    fun choice(context: Context, title: com.dfdx047.dragonblast.data.GameTitle = com.dfdx047.dragonblast.data.GameTitle.active(context)): Int =
+        prefs(context, title).getInt("gpu_driver", CHOICE_AUTO)
 
     /** Folder name (in the store) of the driver the game will load, when the choice is Custom. */
-    fun activeName(context: Context): String? {
-        if (choice(context) != CHOICE_CUSTOM) return null
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("custom_driver_store", null)
+    fun activeName(context: Context, title: com.dfdx047.dragonblast.data.GameTitle = com.dfdx047.dragonblast.data.GameTitle.active(context)): String? {
+        if (choice(context, title) != CHOICE_CUSTOM) return null
+        return prefs(context, title).getString("custom_driver_store", null)
     }
 
-    /** Copies the driver's files where the game shell looks (drivers/custom) and selects it. */
-    fun activate(context: Context, d: InstalledDriver) {
-        val dst = AppPaths.activeDriver
+    /** Copies the driver's files where the game shell looks (drivers/custom[_rb1]) and selects it for [title]. */
+    fun activate(context: Context, d: InstalledDriver, title: com.dfdx047.dragonblast.data.GameTitle = com.dfdx047.dragonblast.data.GameTitle.active(context)) {
+        val dst = AppPaths.activeDriver(title)
+        dst.listFiles()?.forEach { it.setWritable(true); it.delete() }
         dst.deleteRecursively()
         dst.mkdirs()
-        d.dir.listFiles()?.filter { it.isFile }?.forEach { it.copyTo(File(dst, it.name), overwrite = true) }
-        File(AppPaths.internal, "drivers/.failed_custom").delete()
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        d.dir.listFiles()?.filter { it.isFile }?.forEach {
+            val out = File(dst, it.name)
+            it.copyTo(out, overwrite = true)
+            if (out.name.endsWith(".so")) markReadOnly(out)
+        }
+        File(AppPaths.internal, "drivers/.failed_${title.driverDirName}").delete()
+        prefs(context, title).edit()
             .putInt("gpu_driver", CHOICE_CUSTOM)
             .putString("custom_driver_name", d.name + if (d.version.isNotBlank()) " ${d.version}" else "")
             .putString("custom_driver_lib", d.library.name)
@@ -292,18 +308,25 @@ object DriverStore {
             .apply()
     }
 
-    fun select(context: Context, choice: Int) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("gpu_driver", choice).apply()
-        if (choice != CHOICE_CUSTOM) AppPaths.activeDriver.deleteRecursively()
+    fun select(context: Context, choice: Int, title: com.dfdx047.dragonblast.data.GameTitle = com.dfdx047.dragonblast.data.GameTitle.active(context)) {
+        prefs(context, title).edit().putInt("gpu_driver", choice).apply()
+        if (choice != CHOICE_CUSTOM) {
+            val dst = AppPaths.activeDriver(title)
+            dst.listFiles()?.forEach { it.setWritable(true); it.delete() }
+            dst.deleteRecursively()
+        }
     }
 
     fun delete(context: Context, d: InstalledDriver) {
-        if (activeName(context) == d.dir.name) select(context, CHOICE_AUTO)
+        for (t in com.dfdx047.dragonblast.data.GameTitle.entries) {
+            if (activeName(context, t) == d.dir.name) select(context, CHOICE_AUTO, t)
+        }
         d.dir.deleteRecursively()
     }
 
-    /** What the last launch actually ran on, as the game wrote it (custom_driver.cpp). */
-    fun lastUsed(): String = runCatching { File(AppPaths.internal, "drivers/last_driver.txt").readLines().firstOrNull()?.trim() }.getOrNull().orEmpty()
+    /** What the last launch actually ran on for [title], as the game wrote it (custom_driver.cpp). */
+    fun lastUsed(title: com.dfdx047.dragonblast.data.GameTitle = com.dfdx047.dragonblast.data.GameTitle.RB2): String =
+        runCatching { AppPaths.lastDriverFile(title).readLines().firstOrNull()?.trim() }.getOrNull().orEmpty()
 
     /** Bundled Turnip (tools/android/fetch_turnip.sh) in this APK? */
     fun hasBundledTurnip(context: Context): Boolean = runCatching { context.assets.list("drivers/turnip")?.isNotEmpty() == true }.getOrDefault(false)
