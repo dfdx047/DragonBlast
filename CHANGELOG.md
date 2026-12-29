@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.0.2 — 2026-12-29
+
+### Português (BR)
+- **Dragon Ball: Raging Blast 1 — Correções gráficas, estabilidade e telemetria (#14, #17):**
+  - **Esferas do Menu Principal corrigidas (#14, #17):** corrigida a ligação dos interpoladores VS → PS por semântica D3D9 (`TexCoord`/`Color`) no `XenosRecomp` (em vez de índice posicional), restaurando a nave da Capsule Corp, a Terra, a Torre de Karin e todas as esferas do menu principal no RB1 com 100% de fidelidade (318/318 shaders recompilados).
+  - **Saves no FUSE / Android (`X360-0467`):** corrigida a detecção de diretórios `DT_UNKNOWN` em `ListFiles` via `stat`/`S_ISDIR`, garantindo carregamento confiável dos saves automáticos do RB1 e RB2.
+  - **Estabilidade, logs e telemetria:** eliminado o loop infinito do tratador de exceções (que antes podia gerar logs de >100 MB), renomeada a tag do logcat para `DragonBlast`, adicionado anti-spam no logger e habilitada a gravação contínua de `perf/frames.csv` e `perf_rb1/frames.csv` no Renut.
+- **Dragon Ball: Raging Blast 2 — Torneio Mundial e renderização subaquática (#16, #15, #3):**
+  - **Crash no Torneio Mundial corrigido (#16):** adicionadas ao manifesto do RB2 as 18 funções virtuais / thunks MSVC ausentes no código recompilado (incluindo `0x823386F0`), eliminando o fechamento ao entrar no Torneio Mundial.
+  - **Céu vermelho embaixo d'água corrigido (#15) e água validada (#3):** a correção semântica de interpoladores no `XenosRecomp` (1.236 interpoladores corrigidos em 538 shaders do RB2) restaurou a cor correta do céu e da superfície da água vista de baixo em Planeta Namek e Ilhas.
+- **Controles, Vibração e Drivers Vulkan Customizados (#18, #9, #11, #13, #10):**
+  - **Gatilhos L2/R2 no Retroid Pocket 5 (#18):** suporte simultâneo aos botões digitais Android (`b15`/`b16`) e eixos analógicos (`a4`/`a5`) no `SDLInputDriver`, funcionando nos modos Analógico, Digital e Ambos sem disparar falsos cliques de Guide ou Y.
+  - **Vibração do jogo (rumble) em controles físicos (#9, #11):** `DragonBlastHaptics` agora é instalado incondicionalmente na `GameActivity`, fazendo a opção *Vibração do jogo* controlar imediatamente tanto o motor do aparelho quanto controles físicos mesmo com controles na tela desligados.
+  - **Drivers customizados, PanVK e conformidade W^X Android 14–16 (#13, #10):** relaxada a verificação `Verify()` para não exigir `vertexPipelineStoresAndAtomics` (desbloqueando Mesa PanVK em GPUs Mali), adicionada tabela bindless dinâmica (1024–8192) + fallback D24S8, `tmpLibDir` dedicado no `codeCacheDir`, permissão somente leitura `0444` (W^X) para `.so` extraídas, isolamento total de driver e `MESA_SHADER_CACHE_DIR` entre RB1 e RB2, e diagnóstico explícito de `VkPhysicalDeviceDriverProperties`.
+- **Otimizações genéricas de CPU, memória e Vulkan/Renut (#5):**
+  - **Pipeline Renut otimizado (`X360-0472`, `X360-0473`, `X360-0475`):** triple buffering (`kFramesInFlight = 3`), *depth hand-over* zero-copy em Vulkan D24S8, eliminação auto-regenerável de resolves mortos de cor, `LOAD_OP_CLEAR` em passes de pós-processamento fullscreen, `RelaxedPrecision` (FP16) genérico em fragment shaders, mipmaps bilineares abaixo de 720p, turbo KGSL automático no Mesa Turnip e manutenção de `pipeline_robustness` apenas em GPUs Mali legadas.
+
+### English
+- **Dragon Ball: Raging Blast 1 — Graphics, Stability & Telemetry Fixes (#14, #17):**
+  - **Main Menu spheres fixed (#14, #17):** fixed VS → PS interpolator linkage in `XenosRecomp` to match D3D9 semantics (`TexCoord`/`Color`) rather than raw register indices, restoring the Capsule Corp ship, Earth, Korin Tower and all main menu spheres in RB1 (318/318 shaders recompiled).
+  - **Android FUSE save files (`X360-0467`):** fixed `DT_UNKNOWN` directory detection in `ListFiles` via `stat`/`S_ISDIR`, ensuring reliable autosave loading for both RB1 and RB2.
+  - **Stability, logging & telemetry:** removed the infinite spin loop in the POSIX exception handler (which could flood >100 MB logs), renamed the Android logcat tag to `DragonBlast`, added log deduplication/rate-limiting, and wired Renut frame timing to `perf/frames.csv` and `perf_rb1/frames.csv`.
+- **Dragon Ball: Raging Blast 2 — World Tournament & Underwater Rendering (#16, #15, #3):**
+  - **World Tournament crash fixed (#16):** registered 18 missing vtable leaf methods and MSVC this-adjustor thunks in `rb2_manifest.toml` (including `0x823386F0`), eliminating the crash when entering World Tournament.
+  - **Underwater red sky fixed (#15) & water verified (#3):** the semantic interpolator fix in `XenosRecomp` (1,236 interpolators fixed across 538 RB2 shaders) restored accurate underwater sky/water-ceiling colors on Planet Namek and Island stages.
+- **Controls, Rumble & Custom Vulkan Drivers (#18, #9, #11, #13, #10):**
+  - **Retroid Pocket 5 L2/R2 triggers (#18):** combined Android digital L2/R2 buttons (`b15`/`b16`) with analog trigger axes (`a4`/`a5`) in `SDLInputDriver`, working across Analog, Digital, and Both trigger modes without falsely triggering Guide or Y.
+  - **Physical controller rumble toggle (#9, #11):** `DragonBlastHaptics` is now installed unconditionally in `GameActivity`, so the *In-game vibration (rumble)* setting immediately controls both phone vibration and physical pads even when touch controls are off.
+  - **Custom drivers, PanVK & Android 14–16 W^X (#13, #10):** relaxed `Verify()` to stop requiring `vertexPipelineStoresAndAtomics` (unblocking Mesa PanVK on Mali GPUs), added dynamic bindless texture counts (1024–8192) + D24S8 depth fallback, dedicated `tmpLibDir` in `codeCacheDir`, read-only `0444` (W^X) permissions for extracted `.so` libraries, per-game driver & `MESA_SHADER_CACHE_DIR` isolation between RB1 and RB2, and `VkPhysicalDeviceDriverProperties` logging.
+- **Generic CPU, Memory & Vulkan/Renut Optimizations (#5):**
+  - **Renut mobile pipeline (`X360-0472`, `X360-0473`, `X360-0475`):** triple buffering (`kFramesInFlight = 3`), zero-copy Vulkan D24S8 depth hand-over, self-healing dead color resolve elision, `LOAD_OP_CLEAR` discard on opaque fullscreen post-processing passes, generic SPIR-V `RelaxedPrecision` (FP16) for fragment shaders, bilinear mipmaps below 720p, automatic KGSL turbo on Mesa Turnip, and scoped `pipeline_robustness` to legacy Mali GPUs only.
+
+### Español
+- **Dragon Ball: Raging Blast 1 — Correcciones gráficas, estabilidad y telemetría (#14, #17):**
+  - **Esferas del Menú Principal corregidas (#14, #17):** corregida la vinculación de interpoladores VS → PS por semántica D3D9 (`TexCoord`/`Color`) en `XenosRecomp`, restaurando la nave de Capsule Corp, la Tierra, la Torre de Karin y todas las esferas del menú principal en RB1 (318/318 shaders recompilados).
+  - **Partidas en FUSE / Android (`X360-0467`):** corregida la detección de directorios `DT_UNKNOWN` en `ListFiles` mediante `stat`/`S_ISDIR` para una carga fiable de los autoguardados en RB1 y RB2.
+  - **Estabilidad, registros y telemetría:** eliminado el bucle infinito del manejador de excepciones, renombrada la etiqueta de logcat a `DragonBlast`, añadido anti-spam de logs y habilitada la telemetría continua `perf/frames.csv` y `perf_rb1/frames.csv` en Renut.
+- **Dragon Ball: Raging Blast 2 — Torneo Mundial y renderizado submarino (#16, #15, #3):**
+  - **Cierre en el Torneo Mundial corregido (#16):** registradas 18 funciones virtuales y thunks MSVC faltantes en `rb2_manifest.toml` (incluida `0x823386F0`), eliminando el cierre al entrar al Torneo Mundial.
+  - **Cielo rojo bajo el agua corregido (#15) y agua validada (#3):** la corrección semántica de interpoladores en `XenosRecomp` (1.236 interpoladores corregidos en 538 shaders de RB2) restauró el cielo y la superficie del agua vistos desde abajo en Planeta Namek e Islas.
+- **Controles, Vibración y Drivers Vulkan Personalizados (#18, #9, #11, #13, #10):**
+  - **Gatillos L2/R2 en Retroid Pocket 5 (#18):** soporte simultáneo de botones digitales Android (`b15`/`b16`) y ejes analógicos (`a4`/`a5`) en `SDLInputDriver`, funcionando en modos Analógico, Digital y Ambos sin falsas pulsaciones de Guide o Y.
+  - **Vibración del juego en mandos físicos (#9, #11):** `DragonBlastHaptics` se instala ahora incondicionalmente en `GameActivity`, permitiendo activar o desactivar la vibración de combate también en mandos físicos con los controles táctiles apagados.
+  - **Drivers personalizados, PanVK y W^X Android 14–16 (#13, #10):** relajada la comprobación `Verify()` para no exigir `vertexPipelineStoresAndAtomics` (habilitando Mesa PanVK en GPUs Mali), tabla bindless dinámica (1024–8192) + fallback D24S8, `tmpLibDir` dedicado en `codeCacheDir`, permisos `0444` (W^X) para `.so` extraídas, aislamiento por juego de driver y `MESA_SHADER_CACHE_DIR` entre RB1 y RB2, y registro de `VkPhysicalDeviceDriverProperties`.
+- **Optimizaciones genéricas de CPU, memoria y Vulkan/Renut (#5):**
+  - **Pipeline Renut optimizado (`X360-0472`, `X360-0473`, `X360-0475`):** triple buffering (`kFramesInFlight = 3`), *depth hand-over* zero-copy en Vulkan D24S8, elisión auto-regenerable de resolves de color sin uso, `LOAD_OP_CLEAR` en pases fullscreen opacos, `RelaxedPrecision` (FP16) genérico en fragment shaders, mipmaps bilineales por debajo de 720p, turbo KGSL automático en Mesa Turnip y `pipeline_robustness` limitado solo a GPUs Mali heredadas.
+
 ## 1.0.1 — 2026-12-23
 
 ### Português (BR)

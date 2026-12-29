@@ -38,9 +38,9 @@ shadow scaling, and modern Mali VK_EXT_pipeline_robustness opt-out.
  // copy. Off; kept for other GPUs. Same bits.
  REXCVAR_DEFINE_BOOL(swordman_renut_draw_resolves, false, "SwordMan",
                      "Renut (Vulkan): colour resolves drawn into the texture instead of copied (same bits)");
-+REXCVAR_DEFINE_BOOL(swordman_renut_skip_dead_resolves, true, "SwordMan",
-+                    "Renut (X360-0472): skip colour resolves whose target texture is never read in the frame "
-+                    "(self-healing on first read)");
++REXCVAR_DEFINE_BOOL(swordman_renut_skip_dead_resolves, false, "SwordMan",
++                    "Renut (X360-0472, opt-in): skip colour resolves whose target texture is never read in the frame "
++                    "(off by default; aliased texture headers can cause false positives on title/menu screens)");
  REXCVAR_DEFINE_STRING(swordman_renut_diag_vs, "", "SwordMan",
                        "Dragon Burst (diagnostic): vertex shader hashes (hex, first 8 digits, comma separated) whose "
                        "vertex layouts and patched vfetches are logged");

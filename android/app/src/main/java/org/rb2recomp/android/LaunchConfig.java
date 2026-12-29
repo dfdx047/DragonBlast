@@ -499,9 +499,6 @@ public final class LaunchConfig {
         // The Renut's scan-out has its own (renut_engine/gpu/backend/present.cpp FitFrame).
         if (renut) {
             defaults.add("--swordman_aspect=" + (stretch ? "stretch" : "original"));
-            // RB1/RB2 already pace the guest via their own 60 Hz D3D VBlank thread (renut_glue.cpp);
-            // disabling SA2's secondary VBlank pacer avoids out-of-phase double 60 Hz pacing jitter (X360-0475).
-            defaults.add("--sa2_renut_vblank_pacing=false");
             // Host mip levels of a resolve only when a draw reads it smaller (the bloom): RB2 copies its scene three
             // times a frame to restore it, read at full size; making their levels cost 3.5 ms a frame at 1080p on a
             // Mali-G615, lazily 1 ms.
