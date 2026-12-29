@@ -1,0 +1,22 @@
+Perf CSV: flush header immediately and every 15 frames.
+
+diff --git a/src/core/perf/counter.cpp b/src/core/perf/counter.cpp
+--- a/src/core/perf/counter.cpp
++++ b/src/core/perf/counter.cpp
+@@ -221,6 +221,7 @@
+     std::fputs(kCounterNames[i], g_csv_file);
+   }
+   std::fputc('\n', g_csv_file);
++  std::fflush(g_csv_file);
+ }
+ 
+ void WriteCsvFrame() {
+@@ -235,7 +236,7 @@
+   }
+   std::fputc('\n', g_csv_file);
+ 
+-  if (++g_csv_frame_count % 60 == 0) {
++  if (++g_csv_frame_count % 15 == 0) {
+     std::fflush(g_csv_file);
+   }
+ }

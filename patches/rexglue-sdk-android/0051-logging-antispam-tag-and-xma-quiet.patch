@@ -1,0 +1,161 @@
+Logging anti-spam (DedupSinkMt), DragonBlast logcat tag, and XMA unknown-register rate limit.
+
+diff --git a/src/core/logging.cpp b/src/core/logging.cpp
+--- a/src/core/logging.cpp
++++ b/src/core/logging.cpp
+@@ -12,6 +12,7 @@
+ #include <algorithm>
+ #include <cctype>
+ #include <charconv>
++#include <chrono>
+ #include <filesystem>
+ #include <mutex>
+ #include <unordered_map>
+@@ -19,6 +20,7 @@
+ 
+ #include <spdlog/sinks/rotating_file_sink.h>
+ #include <spdlog/sinks/stdout_color_sinks.h>
++#include <spdlog/sinks/base_sink.h>
+ 
+ #include <toml++/toml.hpp>
+ 
+@@ -31,7 +33,6 @@
+ #include <spdlog/sinks/msvc_sink.h>
+ #elif REX_PLATFORM_ANDROID
+ #include <android/log.h>
+-#include <spdlog/sinks/base_sink.h>
+ #else
+ #include <spdlog/sinks/stdout_sinks.h>
+ #endif
+@@ -73,6 +74,60 @@
+ std::mutex g_mutex;
+ LogConfig g_config;
+ 
++// Collapses bursts of consecutive identical log payloads so a runaway error/warning
++// cannot flood logcat or rotate away tens of megabytes of useful startup logs.
++class DedupSinkMt final : public spdlog::sinks::base_sink<std::mutex> {
++ public:
++  explicit DedupSinkMt(spdlog::sink_ptr inner) : inner_(std::move(inner)) {}
++
++ protected:
++  void sink_it_(const spdlog::details::log_msg& msg) override {
++    using clock = std::chrono::steady_clock;
++    const auto now = clock::now();
++    const std::string_view payload(msg.payload.data(), msg.payload.size());
++    const bool same = (msg.level == last_level_) && (payload == last_payload_);
++    if (same) {
++      ++repeat_count_;
++      if (repeat_count_ <= 5) {
++        inner_->log(msg);
++        last_emit_ = now;
++        return;
++      }
++      ++suppressed_;
++      if (now - last_emit_ >= std::chrono::seconds(5)) {
++        emit_suppressed_(msg);
++        last_emit_ = now;
++      }
++      return;
++    }
++    if (suppressed_ > 0) {
++      emit_suppressed_(msg);
++    }
++    last_payload_.assign(payload.data(), payload.size());
++    last_level_ = msg.level;
++    repeat_count_ = 1;
++    last_emit_ = now;
++    inner_->log(msg);
++  }
++
++  void flush_() override { inner_->flush(); }
++
++ private:
++  void emit_suppressed_(const spdlog::details::log_msg& ref) {
++    const std::string note = fmt::format("(suppressed {} identical messages)", suppressed_);
++    suppressed_ = 0;
++    spdlog::details::log_msg summary(ref.time, ref.source, ref.logger_name, last_level_, note);
++    inner_->log(summary);
++  }
++
++  spdlog::sink_ptr inner_;
++  std::string last_payload_;
++  spdlog::level::level_enum last_level_ = spdlog::level::off;
++  uint64_t repeat_count_ = 0;
++  uint64_t suppressed_ = 0;
++  std::chrono::steady_clock::time_point last_emit_{};
++};
++
+ #if REX_PLATFORM_ANDROID
+ // Routes every REXLOG line to the Android logcat (visible via adb logcat or
+ // any on-device log-capture app). Used as the early sink AND kept for the
+@@ -107,7 +162,7 @@
+     std::string_view text(formatted.data(), formatted.size());
+     while (!text.empty() && (text.back() == '\n' || text.back() == '\r'))
+       text.remove_suffix(1);
+-    __android_log_print(priority, "dantes_inferno", "%.*s",
++    __android_log_print(priority, "DragonBlast", "%.*s",
+                         static_cast<int>(text.size()), text.data());
+   }
+ 
+@@ -196,12 +251,15 @@
+ #if REX_PLATFORM_WIN32
+   auto sink = std::make_shared<spdlog::sinks::msvc_sink_mt>();
+ #elif REX_PLATFORM_ANDROID
+-  auto sink = std::make_shared<AndroidLogSinkMt>();
++  auto raw_sink = std::make_shared<AndroidLogSinkMt>();
++  raw_sink->set_level(spdlog::level::trace);
++  raw_sink->set_pattern("[%l] [%n] %v");
++  auto sink = std::make_shared<DedupSinkMt>(std::move(raw_sink));
+ #else
+   auto sink = std::make_shared<spdlog::sinks::stdout_sink_mt>();
++  sink->set_pattern("[%l] [%n] %v");
+ #endif
+   sink->set_level(spdlog::level::trace);
+-  sink->set_pattern("[%l] [%n] %v");
+   g_early_sink = sink;
+ 
+   g_config.default_level = kDefaultLogLevel;
+@@ -276,12 +334,13 @@
+     resolved_path = NextSequentialLogPath(log_dir, config.app_name).string();
+   }
+   if (!resolved_path.empty()) {
+-    auto sink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
++    auto raw_sink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
+         resolved_path, static_cast<size_t>(REXCVAR_GET(log_max_file_size_mb)) * 1024 * 1024,
+         static_cast<size_t>(REXCVAR_GET(log_max_files)), false);
+-    sink->set_level(spdlog::level::trace);
+-    sink->set_pattern(config.file_pattern);
+-    g_file_sink = sink;
++    raw_sink->set_level(spdlog::level::trace);
++    raw_sink->set_pattern(config.file_pattern);
++    g_file_sink = std::make_shared<DedupSinkMt>(std::move(raw_sink));
++    g_file_sink->set_level(spdlog::level::trace);
+   }
+ 
+   g_extra_sinks = config.extra_sinks;
+diff --git a/src/audio/xma_decoder.cpp b/src/audio/xma_decoder.cpp
+--- a/src/audio/xma_decoder.cpp
++++ b/src/audio/xma_decoder.cpp
+@@ -341,11 +341,17 @@
+     switch (r) {
+       default: {
+         const auto register_info = register_file_.GetRegisterInfo(r);
+-        if (register_info) {
+-          REXAPU_DEBUG("XMA: Write to unhandled register ({:04X}, {}): {:08X}", r,
+-                       register_info->name, value);
+-        } else {
+-          REXAPU_DEBUG("XMA: Write to unknown register ({:04X}): {:08X}", r, value);
++        static std::atomic<uint32_t> s_unknown_reg_logs{0};
++        const uint32_t n = s_unknown_reg_logs.fetch_add(1, std::memory_order_relaxed);
++        if (n < 8) {
++          if (register_info) {
++            REXAPU_DEBUG("XMA: Write to unhandled register ({:04X}, {}): {:08X}", r,
++                         register_info->name, value);
++          } else {
++            REXAPU_DEBUG("XMA: Write to unknown register ({:04X}): {:08X}", r, value);
++          }
++        } else if (n == 8) {
++          REXAPU_DEBUG("XMA: Further unknown/unhandled register write logs suppressed");
+         }
+         break;
+       }

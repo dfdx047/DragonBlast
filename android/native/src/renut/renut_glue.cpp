@@ -145,8 +145,16 @@ int VBlankThreadMain() {
       const auto now = std::chrono::steady_clock::now();
       const int64_t us = std::chrono::duration_cast<std::chrono::microseconds>(now - last_time).count();
       if (frames > last_frames && us > 0) {
-        rex::perf::SetCounter(rex::perf::CounterId::kFrameTimeUs, us / int64_t(frames - last_frames));
+        const int64_t dt_us = us / int64_t(frames - last_frames);
+        const int64_t fps_x100 = (int64_t(frames - last_frames) * 100000000LL) / us;
+        rex::perf::SetCounter(rex::perf::CounterId::kFrameTimeUs, dt_us);
+        rex::perf::SetCounter(rex::perf::CounterId::kFps, fps_x100 / 100);
+        rex::perf::SetCounter(rex::perf::CounterId::kDrawCalls,
+                              int64_t((g_rb2_draws.load(std::memory_order_relaxed) +
+                                       g_rb2_indexed_draws.load(std::memory_order_relaxed)) /
+                                      std::max<uint64_t>(1, frames - last_frames)));
         rex::perf::ResetFrameCounters();  // the snapshot the overlay reads
+        rex::perf::WriteCsvFrame();       // persist Renut perf telemetry to frames.csv
       }
       last_frames = frames;
       last_time = now;

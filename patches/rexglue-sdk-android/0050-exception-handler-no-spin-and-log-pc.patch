@@ -1,0 +1,65 @@
+POSIX exception handler: log PC/LR on unhandled fatal signal and restore original action instead of spinning.
+
+diff --git a/src/core/exception_handler_posix.cpp b/src/core/exception_handler_posix.cpp
+--- a/src/core/exception_handler_posix.cpp
++++ b/src/core/exception_handler_posix.cpp
+@@ -19,6 +19,8 @@
+ 
+ #if REX_PLATFORM_LINUX || REX_PLATFORM_MAC
+ 
++#include <cstdio>
++#include <dlfcn.h>
+ #include <signal.h>
+ 
+ #include <cstdint>
+@@ -28,6 +30,9 @@
+ #include <rex/logging.h>
+ #include <rex/math.h>
+ #include <rex/platform.h>
++#if REX_PLATFORM_ANDROID
++#include <android/log.h>
++#endif
+ 
+ #include <ucontext.h>
+ 
+@@ -417,6 +422,40 @@
+       return;
+     }
+   }
++
++  // Unhandled fatal signal: log PC/LR/module offset once, flush logs, and hand off to the
++  // original handler / default action instead of returning to re-fault in an infinite loop.
++  static bool g_in_fatal_handoff = false;
++  if (!g_in_fatal_handoff) {
++    g_in_fatal_handoff = true;
++#if REX_ARCH_ARM64 && !REX_PLATFORM_MAC
++    const uintptr_t pc = static_cast<uintptr_t>(mcontext.pc);
++    const uintptr_t lr = static_cast<uintptr_t>(mcontext.regs[30]);
++    Dl_info pc_info{};
++    Dl_info lr_info{};
++    dladdr(reinterpret_cast<void*>(pc), &pc_info);
++    dladdr(reinterpret_cast<void*>(lr), &lr_info);
++    const char* pc_mod = pc_info.dli_fname ? pc_info.dli_fname : "?";
++    const char* pc_sym = pc_info.dli_sname ? pc_info.dli_sname : "?";
++    const uintptr_t pc_off = pc_info.dli_fbase ? (pc - reinterpret_cast<uintptr_t>(pc_info.dli_fbase)) : 0;
++    const char* lr_mod = lr_info.dli_fname ? lr_info.dli_fname : "?";
++    const uintptr_t lr_off = lr_info.dli_fbase ? (lr - reinterpret_cast<uintptr_t>(lr_info.dli_fbase)) : 0;
++    REXLOG_ERROR("Fatal unhandled signal {} at addr={:016X} pc={:016X} ({}+0x{:X} {}) lr={:016X} ({}+0x{:X})",
++                 signal_number, reinterpret_cast<uintptr_t>(signal_info ? signal_info->si_addr : nullptr),
++                 pc, pc_mod, pc_off, pc_sym, lr, lr_mod, lr_off);
++#if REX_PLATFORM_ANDROID
++    __android_log_print(ANDROID_LOG_FATAL, "DragonBlast",
++                        "Fatal unhandled signal %d addr=%p pc=0x%lx (%s+0x%lx %s) lr=0x%lx (%s+0x%lx)",
++                        signal_number, signal_info ? signal_info->si_addr : nullptr,
++                        static_cast<unsigned long>(pc), pc_mod, static_cast<unsigned long>(pc_off), pc_sym,
++                        static_cast<unsigned long>(lr), lr_mod, static_cast<unsigned long>(lr_off));
++#endif
++#endif
++    rex::FlushLogging();
++  }
++  struct sigaction* orig = (signal_number == SIGILL) ? &original_sigill_handler_ : &original_sigsegv_handler_;
++  sigaction(signal_number, orig, nullptr);
++  raise(signal_number);
+ }
+ 
+ void ExceptionHandler::Install(Handler fn, void* data) {

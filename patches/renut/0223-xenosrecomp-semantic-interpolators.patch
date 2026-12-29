@@ -1,0 +1,62 @@
+Dragon Blast (2026-12-29): XenosRecomp VS->PS interpolator linkage by D3D9 semantic.
+
+The MGR fork bypassed container interpolator semantics and forced raw register index linkage
+(VS e0..15 -> oTexCoord0..15, PS rK <- iTexCoordK). In Raging Blast 1 and Raging Blast 2,
+vertex shaders export semantics such as [(0, TexCoord0), (1, TexCoord6), (2, Color0), (3, Color1)]
+while paired pixel shaders declare [(0, TexCoord0), (1, Color0), (2, Color1)] (skipping TexCoord6).
+Linking by raw register index fed world-space normal (TexCoord6) into diffuse lighting (Color0)
+and diffuse lighting into vertex color (Color1), turning RB1 main menu spheres/planets black with
+inverted normal colors and corrupting 428 interpolators in RB1 and 1,236 in RB2.
+
+diff --git a/app/thirdparty/reblue-XenosRecomp/XenosRecomp/shader_recompiler.cpp b/app/thirdparty/reblue-XenosRecomp/XenosRecomp/shader_recompiler.cpp
+--- a/app/thirdparty/reblue-XenosRecomp/XenosRecomp/shader_recompiler.cpp
++++ b/app/thirdparty/reblue-XenosRecomp/XenosRecomp/shader_recompiler.cpp
+@@ -2532,8 +2532,17 @@
+ 
+     bool printedRegisters[128]{};  // mgr-nx-deko: MGR uses temporaries through r58.
+ 
+-    // Preserve MGR's established hardware-register linkage. Container semantics do
+-    // not describe the final linked pair; Direct3D can patch those export indices.
++    auto hasInterpolatorSemantic = [](DeclUsage usage, uint32_t usageIndex) {
++        for (const auto& [u, idx] : INTERPOLATORS)
++        {
++            if (u == usage && idx == usageIndex)
++                return true;
++        }
++        return false;
++    };
++
++    // Default register-index fallback for shaders without an interpolator table
++    // (interpolatorCount == 0) or semantics not declared in INTERPOLATORS[].
+     if (!isPixelShader)
+         for (uint32_t i = 0; i < 16; ++i)
+             interpolators.emplace(i, fmt::format("oTexCoord{}", i));
+@@ -2551,14 +2560,26 @@
+         if (isPixelShader)
+         {
+             value = reinterpret_cast<const PixelShader*>(shader)->interpolators[i];
+-            println("\tfloat4 r{0} = iTexCoord{0};", uint32_t(interpolator.reg));
++            if (hasInterpolatorSemantic(interpolator.usage, interpolator.usageIndex))
++            {
++                println("\tfloat4 r{} = i{}{};", uint32_t(interpolator.reg),
++                    USAGE_VARIABLES[uint32_t(interpolator.usage)], uint32_t(interpolator.usageIndex));
++            }
++            else
++            {
++                println("\tfloat4 r{0} = iTexCoord{0};", uint32_t(interpolator.reg));
++            }
+             printedRegisters[interpolator.reg] = true;
+         }
+         else
+         {
+             auto vertexShader = reinterpret_cast<const VertexShader*>(shader);
+             value = vertexShader->vertexElementsAndInterpolators[vertexShader->field18 + vertexShader->vertexElementCount + i];
+-            // The register map above is authoritative even when this table is empty.
++            if (hasInterpolatorSemantic(interpolator.usage, interpolator.usageIndex))
++            {
++                interpolators[interpolator.reg] = fmt::format("o{}{}",
++                    USAGE_VARIABLES[uint32_t(interpolator.usage)], uint32_t(interpolator.usageIndex));
++            }
+         }
+     }
+ 
