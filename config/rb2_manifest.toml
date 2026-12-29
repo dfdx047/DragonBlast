@@ -11930,6 +11930,27 @@ wcslen = 0x8244FC40
 0x825F5C50 = { size = 0xC }
 0x822289C8 = { end = 0x82228C78 }
 
+# Dragon Blast (Issue #16): missing vtable leaf methods and MSVC this-adjustor thunks
+# absent from rexglue Discover/GapFill (including 0x823386F0 in World Tournament).
+0x823386F0 = { size = 0x1C }
+0x823FBDC0 = { size = 0x8 }
+0x823FBDC8 = { size = 0x8 }
+0x82402530 = { size = 0x8 }
+0x82402538 = { size = 0x8 }
+0x82402550 = { size = 0x8 }
+0x82402558 = { size = 0x8 }
+0x82402800 = { size = 0x8 }
+0x82404978 = { size = 0x8 }
+0x82407710 = { size = 0x2C }
+0x824C1200 = { size = 0xC }
+0x824C8A20 = { size = 0x18 }
+0x824C8A38 = { size = 0x8 }
+0x824C8A58 = { size = 0x8 }
+0x824C8BE8 = { size = 0x20 }
+0x824C8C08 = { size = 0x20 }
+0x824C8C28 = { size = 0x20 }
+0x824CFD38 = { size = 0x8 }
+
 [[entrypoint.midasm_hook]]
 address = 0x823DA084
 name = "RB2RenderSizeHook"
