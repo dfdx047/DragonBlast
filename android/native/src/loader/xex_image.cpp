@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 // Imagem PE de um XEX2: ver xex_image.h. Os passos são os do XexModule::ReadImage* do SDK (Xenia), sem a memória do
 // guest: chave de sessão (AES-128 da chave retail), desencriptação AES-128-CBC e, conforme o formato, cópia, blocos
 // "basic" (dados + zeros) ou LZX ("normal": blocos com SHA-1, pedaços de 16 bits, depois lzxd do libmspack).

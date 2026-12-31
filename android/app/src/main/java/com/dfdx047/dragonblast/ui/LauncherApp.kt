@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 package com.dfdx047.dragonblast.ui
 
 import androidx.activity.compose.BackHandler

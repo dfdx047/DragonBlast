@@ -1,0 +1,46 @@
+DragonBlast
+Copyright (c) 2026 DFD (dfdx047)
+Repository: https://github.com/dfdx047/DragonBlast
+
+Licensing Scope:
+- The RB2 static recompilation and Android launcher/port files outside Renut
+  retain the BSD 3-Clause License (see LICENSE). No license change was made.
+- The Renut integration files (`patches/renut/`, `android/native/src/renut/`,
+  `android/native/cmake/renut.cmake`, `tools/renut/`) and the combined APK
+  including Renut are licensed under the GNU General Public License v3.0
+  (GPL-3.0-only; see LICENSE-GPL-3.0).
+
+================================================================================
+Additional Terms under GPLv3 Section 7(b) (DFD (dfdx047) GPL-3.0 parts only)
+================================================================================
+
+Pursuant to Section 7(b) of the GNU General Public License version 3, the
+following additional requirement applies ONLY to the files authored by
+DFD (dfdx047) that are licensed under GPL-3.0 in this repository:
+
+  Redistributions and modified versions must preserve reasonable legal notices
+  and author attributions for DFD (dfdx047) — including copyright/SPDX headers
+  in those GPL-3.0 source files and the author/project attribution displayed in
+  the application's "About" ("Sobre") screen.
+
+This Section 7(b) term does NOT apply to files under BSD-3-Clause, nor to any
+third-party or upstream components listed below.
+
+================================================================================
+Third-Party Components and Credits
+================================================================================
+
+- WistfulHopes — RB2 Recompiled (upstream recompilation)
+- moddedrounds — RB2-Android (upstream Android work)
+- ReXGlue SDK (Tom Clay) & Xenia — BSD-3-Clause
+- mgr-nx-deko (tuancapoo) & reNut (masterspike52) — GPL-3.0
+- AMD FidelityFX FSR 1 / CAS (`third_party/fidelityfx`) — MIT
+- ZeroFG (`third_party/zerofg`) — Apache-2.0 OR GPL-2.0-or-later
+- libadrenotools (bylaws) — BSD-2-Clause
+- SDL3 — Zlib
+- Mesa / Turnip / PanVK drivers — MIT
+- Project8Recomp — upstream reference
+- Rajdhani font (Indian Type Foundry) — OFL-1.1
+- AndroidX / Jetpack Compose — Apache-2.0
+
+No copyrighted game files from Dragon Ball: Raging Blast 2 are included.

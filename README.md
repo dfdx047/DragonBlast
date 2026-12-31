@@ -173,6 +173,13 @@ dispositivo fresco: los móviles sin ventilador se calientan y bajan el rendimie
 
 Android port, launcher, controls and art: **DFD ([dfdx047](https://github.com/dfdx047))**.
 
+## Como dar crédito · How to Credit · Cómo dar crédito
+
+Se você fizer fork, redistribuir ou reutilizar código escrito por **DFD (dfdx047)** neste repositório:
+
+- Mantenha [LICENSE](LICENSE), [LICENSE-GPL-3.0](LICENSE-GPL-3.0) e [NOTICE](NOTICE) intactos, e credite **DFD (dfdx047)** ([https://github.com/dfdx047/DragonBlast](https://github.com/dfdx047/DragonBlast)) junto aos autores upstream (**WistfulHopes**, **moddedrounds**, **ReXGlue**, **mgr-nx-deko/reNut**, **Xenia**, etc.).
+- Para os arquivos de autoria de **DFD (dfdx047)** já licenciados sob **GPL-3.0** (parte Renut), aplica-se o termo adicional da **Seção 7(b)** da GPLv3 exigindo manter os cabeçalhos de atribuição no código e na tela **Sobre** (veja [NOTICE](NOTICE)). Os arquivos sob **BSD-3-Clause** permanecem sob BSD-3-Clause sem alterações.
+
 ## License · Licença · Licencia
 
 The RB2 recompilation code is BSD-3-Clause ([`LICENSE`](LICENSE)). The Renut parts (`patches/renut/`,

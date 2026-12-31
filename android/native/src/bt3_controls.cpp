@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 // Budokai Tenkaichi 3 controls for Raging Blast 1 & 2 fights (cvar rb2_bt3_controls, launcher scheme "Tenkaichi 3").
 //
 // Player 1's merged controller state (physical pads and the on-screen controls, SDK patch 0042) is read as a

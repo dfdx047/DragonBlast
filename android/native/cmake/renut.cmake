@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 DFD (dfdx047)
+# Additional terms under GPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 # Renut: mgr-nx-deko's native Direct3D renderer (reNut + plume, Vulkan) for Raging Blast 2, chosen at boot with
 # swordman_renderer = renut (Xenia stays the default in the same APK). From Dragon Burst's cmake/renut.cmake (itself
 # from Zandatsu's), with its patches/renut 0001-0120 and Dragon Blast's 0200+ (Raging Blast 2's layout and hooks).

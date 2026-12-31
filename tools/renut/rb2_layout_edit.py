@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 DFD (dfdx047)
+# Additional terms under GPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 """One-off editor that turns the Renut tree (mgr-nx-deko + Dragon Burst's patches/renut 0001-0120, Burst Limit's
 layout) into Raging Blast 2's: device layout (XDK 2.0.12625, docs/renut/HOOKMAP_RB2.md) and hook addresses.
 Its result is stored as patches/renut/0200-raging-blast-2-layout-and-hooks.patch; this script documents how it was

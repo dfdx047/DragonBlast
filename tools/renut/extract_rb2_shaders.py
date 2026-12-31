@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 DFD (dfdx047)
+# Additional terms under GPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 """Xenos shader containers of Raging Blast 2 (USA Rev 1), for XenosRecomp (Renut).
 
     python3 -I tools/renut/extract_rb2_shaders.py <game dir> <out dir> [--jobs N]

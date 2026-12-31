@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 # Generate Raging Blast 1 (USA, Title ID 4E4D0803) C++ for Android from YOUR default.xex.
 #
 #   tools/android/codegen_rb1.sh <dir containing RB1 default.xex> [SDK_DIR]

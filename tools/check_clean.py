@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 """Checks that the APK and the repository carry no game code or shaders in the clear (adapted from Dragon Burst).
 
 Procura em cada ficheiro do APK (descomprimido), no próprio .apk e em todos os ficheiros do git (HEAD, com o

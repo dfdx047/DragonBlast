@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 # Builds tools/xex-image (PC) into build/host/xex-image when its sources changed. Same reader as the device
 # (android/native/src/loader/xex_image.cpp): the libgame key is the SHA-256 of the default.xex PE image.
 set -euo pipefail

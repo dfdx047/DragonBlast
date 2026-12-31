@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 // Dragon Ball: Raging Blast 2 (default.xex USA Rev 1, XDK 2.0.12625): code guards for Renut's hooks.
 // Same format as mgr-nx-deko's d3d/mgr_hook_map.h and Dragon-Burst's bl_hook_map.h: N bytes of the original image at
 // each address (64, or the whole function when it is shorter) and their FNV-32 (offset basis 2166136261, prime

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 // libxeximage.so: a imagem PE do default.xex do jogador para o GameLib.kt (a chave do libgame.so é o SHA-256 dela).
 // Sem dependências do jogo nem do runtime: o launcher a carrega só para isto.
 

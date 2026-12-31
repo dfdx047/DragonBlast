@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 // A imagem PE desencriptada e descomprimida de um default.xex (XEX2), sem o runtime: o mesmo código no aparelho
 // (libxeximage.so, JNI do launcher) e no PC (tools/xex-image, build de release). A chave do libgame.so é o SHA-256 dela.
 #pragma once

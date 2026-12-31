@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under GPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 /**
  * @file        graphics/wide_aspect.h
  * @brief       Wider-than-the-console output (ultrawide): the aspect ratio the
