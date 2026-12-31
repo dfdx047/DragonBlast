@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: BSD-3-Clause
-// Copyright (c) 2026 DFD (dfdx047)
-
 package org.libsdl.app;
 
 import android.view.KeyEvent;

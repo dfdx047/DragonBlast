@@ -33,6 +33,7 @@ Third-Party Components and Credits
 - WistfulHopes — RB2 Recompiled (upstream recompilation)
 - moddedrounds — RB2-Android (upstream Android work)
 - ReXGlue SDK (Tom Clay) & Xenia — BSD-3-Clause
+- DBZ3-Android / DBZ3 HD Collection — MIT (Android SDK overlay / virtual touch pad base, e.g. `DragonBlastPad.java`)
 - mgr-nx-deko (tuancapoo) & reNut (masterspike52) — GPL-3.0
 - AMD FidelityFX FSR 1 / CAS (`third_party/fidelityfx`) — MIT
 - ZeroFG (`third_party/zerofg`) — Apache-2.0 OR GPL-2.0-or-later
