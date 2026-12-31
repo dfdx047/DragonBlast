@@ -386,7 +386,7 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_ui_only">Test build: launcher only, without the game engine</string>
     <string name="about_text">Native Android port of Dragon Ball: Raging Blast 2 (Xbox 360). The game\'s PowerPC code is recompiled ahead of time to ARM64 and runs natively, with no emulator, on the ReXGlue runtime over Vulkan.</string>
-    <string name="about_by">Android port and launcher by DFD (dfdx047).</string>
+    <string name="about_by">Android port and launcher by DFD (DFD (dfdx047)).</string>
     <string name="about_credits">Credits</string>
     <string name="credit_recomp">The static recompilation of the game</string>
     <string name="credit_android">The first Android port this one builds on</string>

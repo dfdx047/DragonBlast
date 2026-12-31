@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 # Prepares the Renut (mgr-nx-deko's native Direct3D renderer) for the Dragon Blast build:
 #   build/mgr-nx-deko = upstream tuancapoo/mgr-nx-deko at the pinned commit + patches/renut (in order).
 # Then tools/renut/shaders.sh makes the shaders from the player's disc (build/game) and the native build

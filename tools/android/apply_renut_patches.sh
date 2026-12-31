@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 # Aplica as alteracoes Android do Renut (patches/renut/NNNN-*.patch, por ordem) ao build/mgr-nx-deko (clone do upstream, tools/android/setup_renut.sh),
 # fixo no commit do upstream.
 #

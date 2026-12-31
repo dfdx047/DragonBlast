@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 # Dragon Blast icon: SVG sources (docs/art) + Android adaptive icon PNGs (rsvg-convert).
 import pathlib, subprocess, sys, math
 repo = pathlib.Path(sys.argv[1])

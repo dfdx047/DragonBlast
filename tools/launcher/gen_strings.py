@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 # Generates values/, values-pt/, values-es/ strings.xml for the Dragon Blast launcher.
 import pathlib, sys
 S = {}

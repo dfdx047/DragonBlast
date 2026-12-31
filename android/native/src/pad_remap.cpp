@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 // Physical controller remapping for fights (launcher: Controls → Physical controller; one profile per fight scheme).
 //
 // Runs on each physical pad's own state before player 1's devices are merged (SDK patch 0047), so the on-screen

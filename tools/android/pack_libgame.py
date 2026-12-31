@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 """libgame.so -> <out>/<name>.zdat (encrypted) + <name>.json. Called by tools/android/build_native.sh.
 
 The recompiled game (libgame.so: the translated default.xex, the hooks, the Renut and its translated shaders) is game

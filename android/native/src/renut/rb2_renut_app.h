@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under GPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 // The Renut in Rb2App (src/rb2_app.h): what Zandatsu's MgrApp and Dragon Burst's db_renut_app.h do in the app phases.
 // Only with DB_RENUT (android/native/cmake/renut.cmake); swordman_renderer = renut chooses it.
 #pragma once

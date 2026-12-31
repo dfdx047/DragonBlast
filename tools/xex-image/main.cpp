@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 // Ferramenta de PC do build de release: escreve a imagem PE de um default.xex (src/xex_image.cpp, o mesmo código do
 // aparelho). Uso: xex-image <default.xex> <saída.bin>. Imprime o title ID.
 #include <cstdio>

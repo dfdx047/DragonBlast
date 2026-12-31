@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026 DFD (dfdx047)
+
 // Game state for the Android side (com.dfdx047.dragonblast.game.NativeGameState): reads Raging Blast 2's
 // memory through the runtime (Memory::TranslateVirtual).
 //

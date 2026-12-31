@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under GPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 // Renut (mgr-nx-deko's native Direct3D renderer) in Dragon Blast, from Dragon Burst's renut_glue.cpp (itself from
 // Zandatsu's): the boot-time choice and the hooks the Renut shares with this glue (Swap and the two draws), at
 // Raging Blast 2's addresses (docs/renut/HOOKMAP_RB2.md). Built only with DB_RENUT (cmake/renut.cmake).

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 DFD (dfdx047)
+
 """Compare guest memory dumps (files/dumps/*.bin from "@dump", game_state_jni.cpp) to find state variables.
 
     memdiff.py --menu m1.bin m2.bin ... --fight f1.bin f2.bin ...
